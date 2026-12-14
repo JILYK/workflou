@@ -25,7 +25,12 @@ function makeReel(){
   };
   let order=[],queue=[],slot=0,scene,part,view='off',visible=true;
   let initialized=false,paused=reduced.matches,frame=0,last=-1,posterTime=0;
-  let posterPaused=reduced.matches,introLead=0,repeatCuts=[],nextPaint=0;
+  let posterPaused=reduced.matches,repeatCuts=[],nextPaint=0;
+  // The cast has one eight-second performance. Background cuts follow that
+  // clock, so a short shot or an entrance never compresses a gesture.
+  const sceneSeconds=8,shotsPerScene=3;
+  let elapsed=0,mediaStart=0;
+  const sceneTime=()=>Math.min(sceneSeconds,Math.max(0,elapsed+videos[slot].currentTime-mediaStart));
   let settling=false;
   const interval=1000/60;
   const introRoute=location.hash!=='#films'&&!/^#0[1-6]$/.test(location.hash);
@@ -36,8 +41,8 @@ function makeReel(){
     firstSource=null;
     load(videos[slot],src);
   }
-  const timeline=()=>repeating&&part===1?repeatCuts[0]:queue[0];
-  const overlap=()=>reduced.matches ? 0 : (part&&!repeating ? .59 : .33);
+  const lastShot=()=>part===shotsPerScene-1;
+  const timeline=()=>repeating&&lastShot()?repeatCuts[0]:queue[0];
   let previousFirst=-1;
   try {previousFirst=Number(localStorage.getItem('wf:first')??-1)} catch{}
   const lastCuts=[];
@@ -57,24 +62,20 @@ function makeReel(){
         order.unshift(opening.film);
       }else if(order[0]===(queue.at(-1)?.index??scene??previousFirst))order.push(order.shift());
     }
-    queue.push(...pair(order.shift()));
+    queue.push(...sequence(order.shift()));
   }
-  function pair(index){
+  function sequence(index){
     const shots=shuffle([0,1,2]);
     if(opening&&scene==null&&!queue.length){
       shots.splice(shots.indexOf(opening.shot),1);
       shots.unshift(opening.shot);
     }else if(shots[0]===lastCuts[index])shots.push(shots.shift());
-    lastCuts[index]=shots[1];
-    return shots.slice(0,2).map((shot,half)=>({index,half,src:'assets/reel/'+code(index)+'-'+shot+'.mp4'}));
+    lastCuts[index]=shots.at(-1);
+    return shots.map((shot,position)=>({index,position,src:'assets/reel/'+code(index)+'-'+shot+'.mp4'}));
   }
   const enabled=()=>initialized&&!settling&&view!=='off'&&visible&&!(view==='poster'?posterPaused:paused)&&!document.hidden&&!$('dialog[open]');
   function paint(now){
-    const movie=videos[slot];
-    const lead=part?0:introLead;
-    const span=movie.duration-lead-overlap();
-    const progress=span>0?Math.min(1,Math.max(0,(movie.currentTime-lead)/span)):0;
-    const time=view==='poster'?posterTime%8:4*(part+progress);
+    const time=view==='poster'?posterTime%sceneSeconds:sceneTime();
     const canvas=view==='poster'?$('#posterStage'):$('#action');
     canvas.dataset.beat=time.toFixed(2);
     if(!sceneChange.performing)stage.draw(canvas,view==='poster'?current:scene,time);
@@ -91,12 +92,13 @@ function makeReel(){
       }
       if(view==='intro'){
         const active=videos[slot];
-        // Roll the next clip while the outgoing video is still playing.
-        if(!active.seeking&&active.readyState>=2&&active.duration-active.currentTime<=overlap()&&
-          videos.some(v=>v.getAttribute('src')===timeline().src&&v.readyState>=2)){
+        // A late download may delay a dissolve, never speed up the actors.
+        const cutAt=sceneSeconds*(part+1)/shotsPerScene;
+        if(!active.seeking&&active.readyState>=2&&sceneTime()>=cutAt&&
+          videos.some(v=>v.getAttribute('src')===timeline()?.src&&v.readyState>=2&&!v.seeking)){
           advance();return;
         }
-      }else if(!sceneChange.performing&&last>=0)posterTime+=Math.min(.1,(now-last)/1000);
+      }else if(!sceneChange.performing&&last>=0)posterTime+=Math.max(0,(now-last)/1000);
       paint(now);
       nextPaint+=interval;
       if(nextPaint<=now)nextPaint=now+interval;
@@ -143,9 +145,9 @@ function makeReel(){
   }
   function preload(){
     if(!queue.length||!initialized||paused||view!=='intro'||!visible||document.hidden||$('dialog[open]'))return;
-    if(repeating&&part===1&&!repeatCuts.length)repeatCuts=pair(scene);
+    if(repeating&&lastShot()&&!repeatCuts.length)repeatCuts=sequence(scene);
     const auto=timeline();
-    const skip=queue[0].half===1?queue[1]:queue[0];
+    const skip=queue.find(cut=>cut.position===0);
     stage.prepare(skip.index);
     const active=videos[slot];
     if(!buffered(active)&&!(active.duration-active.currentTime<1.6))return;
@@ -158,21 +160,22 @@ function makeReel(){
       if(!v){
         v=available.find(v=>v.getAttribute('src')!==secondary.src);
         if(!v)return;
-        load(v,cut.src);
       }
+      if(!v.seeking)load(v,cut.src);
       available.splice(available.indexOf(v),1);
       if(!buffered(v))break;
     }
   }
   function advance(skip=false,first=false){
     if(!first)sceneChange.clear();
-    if(skip&&queue[0]?.half===1)queue.shift();
-    if(!skip&&repeating&&part===1){
-      queue.unshift(...(repeatCuts.length?repeatCuts:pair(scene)));
+    while(skip&&queue[0]?.position>0)queue.shift();
+    if(!skip&&repeating&&lastShot()){
+      queue.unshift(...(repeatCuts.length?repeatCuts:sequence(scene)));
       repeatCuts=[];
     }
-    while(queue.length<3)generate();
+    while(queue.length<shotsPerScene+1)generate();
     const cut=queue.shift(),old=videos[slot];
+    const carry=cut.position===0?0:sceneTime();
     if(!first){
       const cached=videos.findIndex((v,j)=>j!==slot&&v.getAttribute('src')===cut.src);
       slot=cached>=0?cached:(slot+1)%videos.length;
@@ -185,8 +188,11 @@ function makeReel(){
       sceneChange.start($('#intro'),{source:old,next:active,soft:!changing,
         release:()=>{if(videos[slot]!==old){old.pause();queueMicrotask(preload)}}});
     }
-    introLead=changing&&sceneChange.performing&&!paused ? .56 : 0;
-    scene=cut.index;part=cut.half;
+    // Account for videos whose first decoded timestamp isn't zero. Only the
+    // opening transition has a lead-in. Never divide by the clip duration.
+    mediaStart=active.currentTime;
+    elapsed=changing&&sceneChange.performing&&!paused ? -.56 : carry;
+    scene=cut.index;part=cut.position;
     active.classList.add('show');
     if(!first)old.classList.remove('show');
     if(!part){

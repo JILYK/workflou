@@ -1,4 +1,4 @@
-// Timeline is in eight story beats. The two cuts of a film each take four beats.
+// Gesture and dialogue timings are in seconds on a continuous eight-second loop.
 function createStage({prop={},compact,translate,remote=false}){
   const ready=remote?Promise.resolve():Promise.all(['link','broken','red','shaker','bowl','switch'].map(name=>{
     const a=prop[name]=new Image();
