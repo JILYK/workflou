@@ -1,0 +1,222 @@
+// The visible film is the clock. Pausing, buffering and switching tabs leave
+// both the props and the talking faces exactly where playback stopped.
+function makeReel(){
+  const videos=[...document.querySelectorAll('.footage video')];
+  const labels=english?englishLabels:[
+    'Сатоси и рыцарь пробуют передать шапку по кабелю между двумя Game Boy. Шапка возвращается.',
+    'Витя пробует фарш, пока повар проверяет, хватает ли соли.',
+    'Разработчики пробуют запустить копию игры на приставке.',
+    'Саша бежит за Леной и пытается предупредить её об опасности.',
+    'Художники рисуют черепашек и смеются над именем Сплинтера. Герои оживают.',
+    'Сын просит мамин телефон взамен разбитого. Мама сама начинает играть.'
+  ];
+  const shuffle=list=>{
+    for(let i=list.length-1;i>0;i--){
+      const k=Math.floor(Math.random()*(i+1));
+      [list[k],list[i]]=[list[i],list[k]];
+    }
+    return list;
+  };
+  let order=[],queue=[],slot=0,scene,part,view='off',visible=true;
+  let initialized=false,paused=reduced.matches,frame=0,last=-1,posterTime=0;
+  let posterPaused=reduced.matches,introLead=0,repeatCuts=[],nextPaint=0;
+  let settling=false;
+  const interval=1000/60;
+  const timeline=()=>repeating&&part===1?repeatCuts[0]:queue[0];
+  const overlap=()=>reduced.matches ? 0 : (part&&!repeating ? .59 : .33);
+  let previousFirst=-1;
+  try {previousFirst=Number(localStorage.getItem('wf:first')??-1)} catch{}
+  const lastCuts=[];
+  let repeating=false;
+  function repeat(on){
+    repeating=on;
+    if(!on)repeatCuts=[];
+    if(scene!=null)preload();
+    $('#repeat').setAttribute('aria-pressed',String(on));
+    $('#repeat').title=tr(on?'Вернуться к смене выпусков':'Повторять сценку');
+  }
+  function generate(){
+    if(!order.length){
+      order=shuffle(films.map((_,i)=>i));
+      if(order[0]===(queue.at(-1)?.index??scene??previousFirst))order.push(order.shift());
+    }
+    queue.push(...pair(order.shift()));
+  }
+  function pair(index){
+    const shots=shuffle([0,1,2]);
+    if(shots[0]===lastCuts[index])shots.push(shots.shift());
+    lastCuts[index]=shots[1];
+    return shots.slice(0,2).map((shot,half)=>({index,half,src:'assets/reel/'+code(index)+'-'+shot+'.mp4'}));
+  }
+  const enabled=()=>initialized&&!settling&&view!=='off'&&visible&&!(view==='poster'?posterPaused:paused)&&!document.hidden&&!$('dialog[open]');
+  function paint(now){
+    const movie=videos[slot];
+    const lead=part?0:introLead;
+    const span=movie.duration-lead-overlap();
+    const progress=span>0?Math.min(1,Math.max(0,(movie.currentTime-lead)/span)):0;
+    const time=view==='poster'?posterTime%8:4*(part+progress);
+    const canvas=view==='poster'?$('#posterStage'):$('#action');
+    canvas.dataset.beat=time.toFixed(2);
+    if(!sceneChange.performing)stage.draw(canvas,view==='poster'?current:scene,time);
+    last=now;
+  }
+  function tick(now){
+    if(!enabled())return;
+    if(now>=nextPaint-.8){
+      if(view==='intro'){
+        const active=videos[slot];
+        // Roll the next clip while the outgoing video is still playing.
+        if(!active.seeking&&active.readyState>=2&&active.duration-active.currentTime<=overlap()&&
+          videos.some(v=>v.getAttribute('src')===timeline().src&&v.readyState>=2)){
+          advance();return;
+        }
+      }else if(!sceneChange.performing&&last>=0)posterTime+=Math.min(.1,(now-last)/1000);
+      paint(now);
+      nextPaint+=interval;
+      if(nextPaint<=now)nextPaint=now+interval;
+    }
+    frame=requestAnimationFrame(tick);
+  }
+  function sync(){
+    cancelAnimationFrame(frame);
+    const on=enabled();
+    videos.forEach((v,j)=>{
+      if(on&&view==='intro'&&j===slot){
+        if(v.paused)v.play().catch(err=>{
+          if(err.name==='NotAllowedError'){paused=true;sync()}
+        });
+      }else if(!v.paused&&(!on||view!=='intro'||!v.classList.contains('retiring')))v.pause();
+    });
+    $('#toggle').setAttribute('aria-label',tr(paused?'Продолжить':'Пауза'));
+    $('#toggle use').setAttribute('href',paused?'#play':'#pause');
+    $('#freeze').setAttribute('aria-label',tr(posterPaused?'Оживить афишу':'Приостановить афишу'));
+    $('#freeze use').setAttribute('href',posterPaused?'#play':'#pause');
+    last=-1;
+    if(initialized&&view!=='off'&&visible)paint(performance.now());
+    if(on){
+      nextPaint=performance.now()+interval;
+      frame=requestAnimationFrame(tick);
+    }
+  }
+  function load(v,src){
+    v.muted=true;
+    if(v.getAttribute('src')!==src)v.src=src;
+    // A file can start at a nonzero timestamp. Seeking an unplayed clip
+    // discards its decoded frame without firing another loadeddata event.
+    else if(v.ended||v.played.length&&v.currentTime>.05)v.currentTime=0;
+  }
+  function preload(){
+    if(!queue.length)return;
+    if(repeating&&part===1&&!repeatCuts.length)repeatCuts=pair(scene);
+    const auto=timeline();
+    const skip=queue[0].half===1?queue[1]:queue[0];
+    stage.prepare(skip.index);
+    // If the previous film still has a layer, fill the spare with the
+    // skip target first. The next half is several seconds away.
+    const todo=auto===skip?[auto,queue[1]]:[skip,auto];
+    const available=videos.filter((v,j)=>j!==slot&&!v.classList.contains('retiring'));
+    // Reserve decoded matches before assigning any unused slot.
+    const needed=todo.slice(0,available.length);
+    for(const cut of needed){
+      const v=available.find(v=>v.getAttribute('src')===cut.src);
+      if(v){
+        load(v,cut.src);
+        available.splice(available.indexOf(v),1);
+      }
+    }
+    for(const cut of needed){
+      if(!available.length)break;
+      if(videos.some(v=>v.getAttribute('src')===cut.src&&!v.classList.contains('retiring')))continue;
+      load(available.shift(),cut.src);
+    }
+  }
+  function advance(skip=false,first=false){
+    if(!first)sceneChange.clear();
+    if(skip&&queue[0]?.half===1)queue.shift();
+    if(!skip&&repeating&&part===1){
+      queue.unshift(...(repeatCuts.length?repeatCuts:pair(scene)));
+      repeatCuts=[];
+    }
+    while(queue.length<3)generate();
+    const cut=queue.shift(),old=videos[slot];
+    if(!first){
+      const cached=videos.findIndex((v,j)=>j!==slot&&v.getAttribute('src')===cut.src);
+      slot=cached>=0?cached:(slot+1)%videos.length;
+    }
+    const active=videos[slot];
+    load(active,cut.src);
+    const changing=scene!==cut.index;
+    if(!first&&visible&&view==='intro'){
+      sceneChange.start($('#intro'),{source:old,next:active,soft:!changing,
+        release:()=>{if(videos[slot]!==old){old.pause();queueMicrotask(preload)}}});
+    }
+    introLead=changing&&sceneChange.performing&&!paused ? .56 : 0;
+    scene=cut.index;part=cut.half;
+    active.classList.add('show');
+    if(!first)old.classList.remove('show');
+    if(!part){
+      $('#intro').dataset.film=code(scene);
+      $('#now b').textContent=nameOf(scene);
+      $('#now').setAttribute('aria-label',watchLabel(scene));
+      $('#action').setAttribute('aria-label',labels[scene]);
+      document.querySelectorAll('.posterLink').forEach(el=>el.href='#'+code(scene));
+      $('#intro').style.setProperty('--tone',films[scene].dark?'#5576a7':films[scene].color);
+      if(changing&&!first&&!reduced.matches&&view==='intro')
+        $('#now b').animate([{opacity:0,translate:'0 .35em'},{opacity:1,translate:'0 0'}],{duration:210,delay:490,fill:'backwards',easing:'ease-out'});
+    }
+    preload();
+    sync();
+  }
+  videos.forEach(v=>{
+    v.onended=()=>{if(v===videos[slot]&&view==='intro')advance()};
+  });
+  $('#now').onclick=()=>showFilm(scene);
+  $('#notesLink').onclick=()=>openProcess(album.index);
+  $('#repeat').onclick=()=>repeat(!repeating);
+  $('#skipScene').onclick=()=>{repeat(false);advance(true)};
+  $('#toggle').onclick=()=>{paused=!paused;sync()};
+  $('#freeze').onclick=()=>{posterPaused=!posterPaused;sync()};
+  document.addEventListener('visibilitychange',sync);
+  window.addEventListener('resize',()=>{if(initialized&&visible&&view!=='off')paint(performance.now())});
+  reduced.addEventListener('change',()=>{paused=posterPaused=reduced.matches;sync()});
+  const modal=new MutationObserver(sync);
+  document.querySelectorAll('dialog').forEach(el=>modal.observe(el,{attributes:true,attributeFilter:['open']}));
+  const observer=new IntersectionObserver(([entry])=>{
+    visible=entry.intersectionRatio>=.01;sync();
+  },{threshold:[0,.01]});
+  advance(false,true);
+  if(!reduced.matches&&!document.hidden)stage.warm();
+  try{localStorage.setItem('wf:first',String(scene))}catch{}
+  function begin(){
+    initialized=true;
+    // Show the complete first pose while Chrome composites the cold layers.
+    // Wait for a few regular refreshes before starting the media clock.
+    settling=enabled()&&view==='intro';
+    sync();
+    if(!settling)return;
+    const began=performance.now();
+    let previous=began,good=0;
+    function ready(now){
+      good=now-previous<34&&videos[slot].readyState>=2 ? good+1 : 0;
+      previous=now;
+      if(good<4&&now-began<950&&view==='intro'&&!paused){
+        requestAnimationFrame(ready);return;
+      }
+      settling=false;sync();
+    }
+    requestAnimationFrame(ready);
+  }
+  Promise.all([stage.ready,document.fonts.load('900 57px onest','Шапка')])
+    .catch(()=>{}).then(begin);
+  return mode=>{
+    if(view===mode&&mode==='intro')return;
+    view=mode;observer.disconnect();visible=true;posterTime=0;
+    stage.invalidate();
+    if(view==='poster'){
+      stage.prepare((current+1)%films.length);
+      stage.prepare((current+films.length-1)%films.length);
+    }
+    if(view!=='off')observer.observe($(view==='poster'?'#billboard':'#intro'));
+    sync();
+  };
+}

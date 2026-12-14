@@ -1,0 +1,233 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#101018">
+  <meta name="description" content="Шесть коротких мультфильмов WorkFlou. Что общего у тёрки со Шреддером, зачем Кэну две шапки и почему мама разбила телефон?">
+  <title>WorkFlou · Короткие мультфильмы</title>
+  <link rel="icon" href="assets/icon.svg">
+  <link rel="stylesheet" href="assets/fonts.css">
+  <link rel="stylesheet" href="assets/site.css">
+  <link rel="stylesheet" href="assets/home.css">
+  <link rel="stylesheet" href="assets/album.css">
+  <link rel="stylesheet" href="assets/player.css">
+  <script defer src="assets/language.js"></script>
+  <script defer src="assets/scripts.js"></script>
+  <script defer src="assets/stage/rigs.js"></script>
+  <script defer src="assets/stage/cable.js"></script>
+  <script defer src="assets/scenes.js"></script>
+  <script defer src="assets/transitions.js"></script>
+  <script defer src="assets/reel.js"></script>
+  <script defer src="assets/album.js"></script>
+  <script defer src="assets/site.js"></script>
+</head>
+<body>
+  <svg width="0" height="0" class="icons" aria-hidden="true">
+    <symbol id="play" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M5 2.8Q5 1.6 6.2 2.3L21 11.2Q22.2 12 21 12.8L6.2 21.7Q5 22.4 5 21.2Z"/></symbol>
+    <symbol id="likeGlyph" viewBox="0 0 32 32"><path stroke="none" fill="currentColor" d="M16 28.5C9.9 24.7 2 18.3 2 11.4a7.9 7.9 0 0 1 14-5 7.9 7.9 0 0 1 14 5c0 6.9-7.9 13.3-14 17.1Z"/></symbol>
+    <symbol id="chatGlyph" viewBox="0 0 32 32"><path stroke="none" fill="currentColor" d="M16 2C8.4 2 2 6.9 2 14c0 6 4.7 11 12.6 11.9l-.2 3.6c0 .8.8 1.1 1.6.7 8.6-4.1 14-9.2 14-16.2C30 6.9 23.6 2 16 2Z"/><path stroke="#262230" stroke-width="3.1" d="M9.6 14h.1m6.3 0h.1m6.3 0h.1"/></symbol>
+    <symbol id="shareGlyph" viewBox="0 0 32 32"><path fill="currentColor" stroke="none" d="M30 13.6 18 2.5c-1-.9-1.6-.4-1.6.4v5.6C8.7 9.2 1.9 15 1.6 27.1c0 1.6 1.4 1.6 2 .7C6.5 22.4 11 20 16.4 20v5.2c0 .9.9 1.3 1.8.4L30 15.4q1-1 0-1.8Z"/></symbol>
+    <symbol id="inkPlay" viewBox="0 0 52 50">
+      <path d="M37 5C25-1 6 6 4 24S21 51 35 44C55 35 52 4 28 4 6 3-7 32 16 44" fill="none" stroke="#c73721" stroke-width="2.6"/>
+      <path d="M19 11.6l3.8 1.8-.2 1 17.3 10.1-.4 1.4-2.1.5L19 37.5l.6-2.9-1.6.1.8-12-1-.3z" fill="#21191b" stroke="none"/>
+    </symbol>
+    <symbol id="loop" viewBox="0 0 24 24"><path d="M3 11V9a4 4 0 0 1 4-4h13m-4-3 4 3-4 3m5 5v2a4 4 0 0 1-4 4H4m4 3-4-3 4-3"/></symbol>
+    <symbol id="pause" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14" stroke-width="4"/></symbol>
+    <symbol id="jump" viewBox="0 0 24 24"><path stroke-width="1.85" d="M15.5 4.5a9.1 9.1 0 1 0 5.3 6M13 1l3 3.8L12 7"/></symbol>
+    <symbol id="skip" viewBox="0 0 24 24"><path d="M19 5v14"/><path fill="currentColor" d="M5 5l10 7-10 7Z"/></symbol>
+    <symbol id="arrow" viewBox="0 0 24 24"><path d="M3 12h17M13 4l8 8-8 8"/></symbol>
+    <symbol id="speaker" viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3zM16 8a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14"/></symbol>
+    <symbol id="muted" viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3zm13 1 5 5m0-5-5 5"/></symbol>
+    <symbol id="expand" viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/></symbol>
+    <symbol id="shrink" viewBox="0 0 24 24"><path d="M4 9h5V4m6 0v5h5m0 6h-5v5m-6 0v-5H4"/></symbol>
+    <symbol id="close" viewBox="0 0 24 24"><path d="m5 5 14 14m0-14L5 19"/></symbol>
+    <symbol id="grid" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M2 2h8.5v8.5H2zm11.5 0H22v8.5h-8.5zM2 13.5h8.5V22H2zm11.5 0H22V22h-8.5z"/></symbol>
+    <symbol id="pin" viewBox="0 0 24 24"><path d="M20 10c0 5-6 10-8 12-2-2-8-7-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="2.6"/></symbol>
+  </svg>
+  <main id="home">
+    <section id="intro" aria-label="Анимационное портфолио">
+      <div class="footage" aria-hidden="true">
+        <video playsinline muted preload="auto" disablepictureinpicture></video>
+        <video playsinline muted preload="auto" disablepictureinpicture></video>
+        <video playsinline muted preload="auto" disablepictureinpicture></video>
+      </div>
+      <header>
+        <a class="wordmark" href="#home" aria-label="WorkFlou, на главную">WorkFlou</a>
+        <nav aria-label="Портфолио">
+          <a href="#films"><svg><use href="#grid"/></svg>Фильмы</a>
+          <a href="#studio">За кадром</a>
+          <a class="posterLink" href="#06">Афиши</a>
+          <a class="locale"></a>
+        </nav>
+        <a class="city-link" href="#city" aria-label="Город историй"><svg><use href="#pin"/></svg><span>Город историй</span></a>
+      </header>
+      <div class="lead">
+        <h1>
+          <svg viewBox="0 0 630 320" role="img" aria-label="Оживляю истории">
+            <g transform="translate(63 0) skewX(-11)" stroke-linejoin="round">
+              <text x="0" y="146" textLength="574" lengthAdjust="spacingAndGlyphs">ОЖИВЛЯЮ</text>
+              <text x="0" y="309" textLength="574" lengthAdjust="spacingAndGlyphs">ИСТОРИИ</text>
+            </g>
+          </svg>
+        </h1>
+        <p>Пишу, озвучиваю и анимирую короткие истории об играх, науке и странных совпадениях.</p>
+        <a class="watch" href="#films">Все фильмы<svg class="down"><use href="#arrow"/></svg></a>
+      </div>
+      <div class="scene" aria-hidden="true"><div class="speed"></div></div>
+      <div class="fade-to-films" aria-hidden="true"></div>
+      <canvas id="action" width="1200" height="1100" role="img" aria-label="Сценка из мультфильма"></canvas>
+      <div class="transport">
+        <button id="now" aria-label="Смотреть фильм">
+          <span class="reelPlay"><svg><use href="#play"/></svg></span>
+          <span><small>Сейчас в кадре</small><b></b></span>
+        </button>
+        <div class="controls">
+          <button class="round" id="repeat" aria-label="Повторять сценку" aria-pressed="false" title="Повторять сценку"><svg><use href="#loop"/></svg></button>
+          <button class="round" id="toggle" aria-label="Пауза"><svg><use href="#pause"/></svg></button>
+          <button class="round" id="skipScene" aria-label="Следующая сценка"><svg><use href="#skip"/></svg></button>
+        </div>
+      </div>
+    </section>
+    <section id="films" aria-label="Все фильмы" aria-roledescription="Карусель">
+      <div class="lightbox" aria-hidden="true"></div>
+      <div class="album">
+        <div class="film-heading">
+          <h2>Все фильмы</h2>
+          <nav aria-label="Все фильмы">
+            <a id="albumPoster" href="#01">Афиши<svg><use href="#arrow"/></svg></a>
+            <button type="button" class="making" aria-haspopup="dialog">За кадром</button>
+            <a class="locale"></a>
+          </nav>
+          <button id="holdPrint" class="round" aria-pressed="false"><svg><use href="#pause"/></svg></button>
+        </div>
+        <div class="collection">
+          <button id="playPrint" type="button" aria-haspopup="dialog"><span id="prints"></span></button>
+          <button id="older" class="round" aria-label="Предыдущий фильм"><svg class="flip"><use href="#arrow"/></svg></button>
+          <button id="newer" class="round" aria-label="Следующий фильм"><svg><use href="#arrow"/></svg></button>
+        </div>
+        <div id="shelf" role="group" aria-label="Выбрать фильм"></div>
+        <span class="sr-only" id="announcer" aria-live="polite"></span>
+      </div>
+    </section>
+    <section id="studio">
+      <h2>За кадром</h2>
+      <div>
+        <p>Иногда всё начинается с одного вопроса. Почему нельзя подарить другу шапку в игре? Или как кухонная тёрка стала злодеем из комикса?</p>
+        <p>Я пишу сценарий, записываю голос и ставлю сцены с рисованными героями в объёмных декорациях. В каждом выпуске можно заглянуть за кадр и прочитать текст озвучки.</p>
+        <button id="notesLink" class="watch">Как я делал фильм <svg><use href="#arrow"/></svg></button>
+      </div>
+    </section>
+    <footer><a class="wordmark" href="#home">WorkFlou</a><a href="#home">Наверх <svg><use href="#arrow"/></svg></a></footer>
+  </main>
+  <main id="billboard" hidden>
+    <header>
+      <a class="wordmark" href="#home" aria-label="WorkFlou, на главную">WorkFlou</a>
+      <nav aria-label="Портфолио">
+        <button id="libraryButton" aria-label="Все фильмы" aria-controls="films"><svg><use href="#grid"/></svg><span>Фильмы</span></button>
+        <button id="processButton" aria-haspopup="dialog">За кадром</button>
+        <a class="locale"></a>
+      </nav>
+      <a class="city-link" href="#city"><svg><use href="#pin"/></svg><span>Город историй</span></a>
+    </header>
+    <div id="art" aria-hidden="true"></div>
+    <canvas id="posterStage" width="1200" height="1100" aria-hidden="true"></canvas>
+    <section class="feature" aria-live="polite" aria-atomic="true">
+      <div class="kicker"><span id="episode"></span><i></i><span id="subject"></span></div>
+      <h1>
+        <svg viewBox="0 0 575 335" aria-hidden="true" focusable="false">
+          <g transform="translate(72,0) skewX(-12)">
+            <text id="lineA" x="0" y="156" lengthAdjust="spacingAndGlyphs"></text>
+            <text id="lineB" x="0" y="323" lengthAdjust="spacingAndGlyphs"></text>
+          </g>
+        </svg>
+      </h1>
+      <div class="poster-actions"><button class="watch" id="watch"><svg><use href="#play"/></svg><strong>Смотреть</strong><span id="length"></span></button>
+        <button id="freeze" class="round" aria-label="Приостановить афишу"><svg><use href="#pause"/></svg></button>
+      </div>
+    </section>
+    <div id="strip" role="group" aria-label="Выбрать фильм"></div>
+  </main>
+  <section id="city" hidden aria-label="Город историй">
+    <div class="map-area">
+      <div id="map"><img src="assets/art/07.webp" alt="Вечерний город с бургерной, замком, игровым залом, лифтом, кухней и остановкой"></div>
+      <div class="city-name"><b class="wordmark">WorkFlou</b><h2>Город историй</h2><a class="locale"></a></div>
+      <a id="back" class="back" href="#home"><svg class="flip"><use href="#arrow"/></svg><span>На главную</span></a>
+    </div>
+    <div id="mapList"></div>
+  </section>
+  <dialog id="process" aria-labelledby="aboutTitle">
+    <div class="panel-top"><h2 id="aboutTitle">За кадром</h2><button class="round close" aria-label="Закрыть" autofocus><svg><use href="#close"/></svg></button></div>
+    <div class="process-body">
+      <div class="process-left">
+        <img id="realFrame" alt="">
+        <button id="fromProcess" class="watch"><svg><use href="#play"/></svg>Смотреть</button>
+      </div>
+      <div class="notes">
+        <p>Я делаю короткие мультфильмы об играх, науке и странных совпадениях. Пишу сценарий, готовлю озвучку и ставлю сцены с рисованными героями в объёмных декорациях.</p>
+        <h3 id="makingTitle"></h3>
+        <p id="synopsis"></p>
+        <p id="making"></p>
+        <details><summary>Текст озвучки</summary><p id="transcript"></p></details>
+      </div>
+    </div>
+  </dialog>
+  <dialog id="cinema" aria-label="Просмотр фильма">
+    <div class="screen">
+      <div class="film-frame">
+        <video playsinline preload="none"></video>
+        <div class="phone" aria-hidden="true">
+          <div class="feed">
+            <div class="status"><span>9:41</span><svg viewBox="0 0 64 16">
+              <path d="M2 13v-2m4 2V9m4 4V6m4 7V3" stroke-width="3"/>
+              <path d="M21 6q7-6 14 0m-12 3q5-4 10 0m-7 3q2-2 4 0M28 14h.1"/>
+              <rect x="41" y="3" width="19" height="10" rx="3" stroke-width="1.2"/><path d="M63 7v2"/>
+              <rect x="43" y="5" width="14" height="6" rx="1" stroke="none" fill="currentColor"/>
+            </svg></div>
+            <div class="feed-title"><span>Подписки</span><strong>Рекомендации</strong><svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7.5"/><path d="m16 16 5 5"/></svg></div>
+            <div class="social">
+              <div class="profile"></div>
+              <div class="likes"><svg><use href="#likeGlyph"/></svg><span>0</span></div>
+              <div class="replies"><svg><use href="#chatGlyph"/></svg><span>0</span></div>
+              <div class="shares"><svg><use href="#shareGlyph"/></svg><span>0</span></div>
+              <div class="record"></div>
+            </div>
+            <div class="feed-caption"><strong>@WorkFlou</strong><span></span><small>♫ &nbsp; WorkFlou</small></div>
+            <div class="feed-nav">
+              <svg viewBox="0 0 24 24"><path fill="currentColor" d="M3 11 12 3l9 8v10h-7v-7h-4v7H3Z"/></svg>
+              <svg viewBox="0 0 24 24"><circle cx="10" cy="7" r="4"/><path d="M3 21v-2a7 6 0 0 1 14 0v2zm14-17q5 3 0 7m2 3q3 1 3 6"/></svg>
+              <span>+</span>
+              <svg viewBox="0 0 24 24"><path d="M3 3h18v15h-6l-3 3-3-3H3zm5 7h8"/></svg>
+              <svg viewBox="0 0 24 24"><circle cx="12" cy="7" r="4"/><path d="M4 21a8 7 0 0 1 16 0Z"/></svg>
+            </div>
+          </div>
+          <div class="island"></div><i></i><b></b>
+        </div>
+        <div class="pause-mark" aria-hidden="true"><svg><use href="#play"/></svg></div>
+      </div>
+      <div class="movie-tools" role="group" aria-label="Управление фильмом">
+        <div class="scrub">
+          <time id="elapsed">0:00</time>
+          <input type="range" id="timeline" min="0" max="1" value="0" step="0.05" aria-label="Перемотка">
+          <time id="total">0:00</time>
+        </div>
+        <div class="transport-row">
+          <button id="prev" aria-label="Предыдущий фильм"><svg class="flip"><use href="#skip"/></svg></button>
+          <button id="rewind" aria-label="Назад на 5 секунд"><svg class="flip"><use href="#jump"/></svg><span>5</span></button>
+          <button id="playFilm" aria-label="Пауза"><svg><use href="#pause"/></svg></button>
+          <button id="forward" aria-label="Вперёд на 5 секунд"><svg><use href="#jump"/></svg><span>5</span></button>
+          <button id="next" aria-label="Следующий фильм"><svg><use href="#skip"/></svg></button>
+          <button id="sound" aria-label="Выключить звук"><svg><use href="#speaker"/></svg></button>
+          <button id="full" aria-label="На весь экран"><svg><use href="#expand"/></svg></button>
+        </div>
+      </div>
+      <div class="player-top">
+        <strong id="nowPlaying"></strong>
+        <button class="round close" aria-label="Закрыть плеер" autofocus><svg><use href="#close"/></svg></button>
+      </div>
+      <p class="error" hidden>Не удалось открыть фильм. <a id="direct" download>Скачать MP4</a></p>
+    </div>
+  </dialog>
+  <noscript>Для просмотра включите JavaScript в браузере.</noscript>
+</body>
+</html>
