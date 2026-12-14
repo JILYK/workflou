@@ -34,7 +34,6 @@ const sceneChange=(()=>{
       sheet.dataset.film=root.dataset.film;
       const header=root.querySelector('header').cloneNode(true);
       for(const node of header.querySelectorAll('[id]')){
-        if(node.id==='libraryButton')node.classList.add('old-library');
         node.removeAttribute('id');
       }
       sheet.append(header);

@@ -159,7 +159,6 @@ function makeReel(){
       $('#now b').textContent=nameOf(scene);
       $('#now').setAttribute('aria-label',watchLabel(scene));
       $('#action').setAttribute('aria-label',labels[scene]);
-      document.querySelectorAll('.posterLink').forEach(el=>el.href='#'+code(scene));
       $('#intro').style.setProperty('--tone',films[scene].dark?'#5576a7':films[scene].color);
       if(changing&&!first&&!reduced.matches&&view==='intro')
         $('#now b').animate([{opacity:0,translate:'0 .35em'},{opacity:1,translate:'0 0'}],{duration:210,delay:490,fill:'backwards',easing:'ease-out'});
@@ -171,7 +170,6 @@ function makeReel(){
     v.onended=()=>{if(v===videos[slot]&&view==='intro')advance()};
   });
   $('#now').onclick=()=>showFilm(scene);
-  $('#notesLink').onclick=()=>openProcess(album.index);
   $('#repeat').onclick=()=>repeat(!repeating);
   $('#skipScene').onclick=()=>{repeat(false);advance(true)};
   $('#toggle').onclick=()=>{paused=!paused;sync()};
@@ -217,7 +215,7 @@ function makeReel(){
     const splash=window.openingScreen;
     const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
     const active=videos[slot];
-    const intro=view==='intro'&&!['#films','#studio'].includes(location.hash);
+    const intro=view==='intro'&&location.hash!=='#films';
     const poster='assets/stills/'+code(scene)+'.webp';
     const waitForVideo=v=>new Promise(resolve=>{
       if(v.readyState>=3||v.error)return resolve();
@@ -230,21 +228,30 @@ function makeReel(){
       v.addEventListener('error',done);
     });
     if(intro)active.poster=poster;
-    const text=english?'WorkFlou':'WorkFlou Шапка';
+    const text=english?'ViralLab':'ViralLab Шапка';
     const fonts=['900 50px unbounded','700 72px oswald','700 22px onest','650 28px note']
       .map(style=>document.fonts.load(style,text));
     const photos=Array.from(document.querySelectorAll('img[src]'));
     const tape=new Image();
-    tape.src='assets/album/sheet.png';
+    tape.src='assets/album/tape.png';
     photos.push(tape);
     const resources=[stage.ready,...fonts,...photos.map(image=>image.decode())];
-    if(intro)resources.push(waitForVideo(active));
-    const settled=Promise.allSettled(resources).then(()=>document.fonts.ready);
+    // Count each decode once, with extra weight for the initial video.
+    let progress=20;
+    splash?.advance(progress);
+    const part=(promise,weight)=>promise.finally(()=>{
+      progress+=weight;
+      splash?.advance(Math.min(95,progress));
+    });
+    const steps=resources.map(resource=>part(resource,(intro?56:75)/resources.length));
+    if(intro)steps.push(part(waitForVideo(active),19));
+    const settled=Promise.allSettled(steps).then(()=>document.fonts.ready);
     const minimum=splash&&!reduced.matches?Math.max(0,535-(performance.now()-splash.started)):0;
     let timeout;
     const limit=new Promise(resolve=>{timeout=setTimeout(resolve,12000)});
     await Promise.all([Promise.race([settled,limit]),wait(minimum)]);
     clearTimeout(timeout);
+    splash?.advance(96);
     if(active.poster){
       const clearStill=()=>active.removeAttribute('poster');
       if(active.readyState>=2)clearStill();

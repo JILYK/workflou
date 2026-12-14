@@ -32,19 +32,15 @@ const englishLabels=[
   'A boy asks to borrow his mother’s phone after breaking his own. She starts playing too.'
 ];
 const dictionary={
-  'Портфолио':'Portfolio','Анимационное портфолио':'Animation portfolio','WorkFlou, на главную':'WorkFlou, home',
-  'Фильмы':'Films','Все фильмы':'All films','Афиши':'Posters','За кадром':'Behind the scenes',
-  'Город историй':'Story City','На главную':'Home','Карусель':'Carousel','Обо мне':'About me',
+  'Портфолио':'Portfolio','Анимационное портфолио':'Animation portfolio','ViralLab, на главную':'ViralLab, home',
+  'Фильмы':'Films','Все фильмы':'All films','За кадром':'Behind the scenes',
+  'Карусель':'Carousel',
   'Короткие истории':'Short Stories','Оживляю истории':'I bring stories to life','ОЖИВЛЯЮ':'STORIES','ИСТОРИИ':'IN MOTION',
   'Пишу, озвучиваю и анимирую короткие истории об играх, науке и странных совпадениях.':'I write, voice and animate short stories about games, science and strange coincidences.',
   'Сценка из мультфильма':'Animated scene','Сейчас в кадре':'Now playing','Повторять сценку':'Loop this scene','Вернуться к смене выпусков':'Resume rotation',
   'Подписки':'Following','Рекомендации':'For You','Перемотка':'Seek','Продолжить':'Resume','Пауза':'Pause','С начала':'Replay','Следующая сценка':'Next scene','Смотреть фильм':'Watch film','Смотреть':'Watch',
   'Приостановить афишу':'Pause poster','Оживить афишу':'Animate poster','Выбрать фильм':'Choose a film',
-  'Следующий фильм':'Next film','Предыдущий фильм':'Previous film','Как я делал фильм':'Making the film','Наверх':'Back to top',
-  'Иногда всё начинается с одного вопроса. Почему нельзя подарить другу шапку в игре? Или как кухонная тёрка стала злодеем из комикса?':'Sometimes it starts with a question. Why can’t you give a friend a hat in a game? How did a cheese grater end up as a comic book villain?',
-  'Я пишу сценарий, записываю голос и ставлю сцены с рисованными героями в объёмных декорациях. В каждом выпуске можно заглянуть за кадр и прочитать текст озвучки.':'I write the scripts, record the voiceover and stage hand-drawn characters in 3D sets. Each film comes with production notes and an English translation of the script.',
-  'Я делаю короткие мультфильмы об играх, науке и странных совпадениях. Пишу сценарий, готовлю озвучку и ставлю сцены с рисованными героями в объёмных декорациях.':'I make animated shorts about games, science and strange coincidences. I write, record the narration and stage hand-drawn characters in 3D sets.',
-  'Вечерний город с бургерной, замком, игровым залом, лифтом, кухней и остановкой':'A city at dusk with a diner, a castle, an arcade, an elevator, a kitchen and a bus stop',
+  'Следующий фильм':'Next film','Предыдущий фильм':'Previous film',
   'Управление фильмом':'Playback controls','Закрыть':'Close','Текст озвучки':'English transcript','Просмотр фильма':'Film player','Включить звук':'Unmute','Выключить звук':'Mute','Закрыть плеер':'Close player',
   'Назад на 5 секунд':'Back 5 seconds','Вперёд на 5 секунд':'Forward 5 seconds','На весь экран':'Full screen','Выйти из полноэкранного режима':'Exit full screen',
   'Не удалось открыть фильм.':'Couldn’t open this film.','Скачать MP4':'Download MP4',
@@ -67,7 +63,7 @@ if(english){
       if(node.hasAttribute(attr))node.setAttribute(attr,tr(node.getAttribute(attr)));
     }
   }
-  document.querySelector('meta[name=description]').content='Six animated shorts by WorkFlou. Watch the films in Russian, explore animated posters and read the scripts in English.';
+  document.querySelector('meta[name=description]').content='Six animated shorts by ViralLab. Watch the films in Russian, explore animated posters and read the scripts in English.';
 }
 for(const link of document.querySelectorAll('a.locale')){
   const target=english?'ru':'en';

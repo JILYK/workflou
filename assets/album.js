@@ -121,7 +121,6 @@ function makeAlbum(){
         tab.setAttribute('aria-pressed',String(i===selected));
         tab.setAttribute('aria-label',watchLabel(i,i===selected));
       });
-      $('#albumPoster').href='#'+code(selected);
       play.setAttribute('aria-label',watchLabel(selected)+', '+films[selected].duration);
       play.title=watchLabel(selected)+' · '+films[selected].duration;
       if(manual)$('#announcer').textContent=nameOf(selected);
@@ -180,7 +179,7 @@ function makeAlbum(){
     if(visible)prepare((selected+1)%films.length);
     schedule();
   },{threshold:[0,.55]}).observe(root);
-  document.addEventListener('workflou-ready',schedule,{once:true});
+  document.addEventListener('virallab-ready',schedule,{once:true});
   document.addEventListener('visibilitychange',()=>{followIntro();schedule()});
   const observeDialogs=new MutationObserver(schedule);
   document.querySelectorAll('dialog').forEach(dialog=>observeDialogs.observe(dialog,{attributes:true,attributeFilter:['open']}));

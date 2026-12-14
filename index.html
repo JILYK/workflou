@@ -4,9 +4,18 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#101018">
-  <meta name="description" content="Шесть коротких мультфильмов WorkFlou. Что общего у тёрки со Шреддером, зачем Кэну две шапки и почему мама разбила телефон?">
-  <title>WorkFlou · Короткие мультфильмы</title>
-  <link rel="icon" href="assets/icon.svg">
+  <meta name="description" content="Шесть коротких мультфильмов ViralLab. Что общего у тёрки со Шреддером, почему у Кэна две шапки и зачем сыну мамин телефон?">
+  <title>ViralLab · Короткие мультфильмы</title>
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="ViralLab">
+  <meta property="og:title" content="ViralLab · Короткие мультфильмы">
+  <meta property="og:description" content="Шесть коротких мультфильмов об играх, науке и странных совпадениях.">
+  <meta property="og:image" content="https://jilyk.github.io/workflou/assets/preview.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="ViralLab · Три кадра из мультфильма «Бургерная Вити»">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="assets/icon.svg?v=3">
   <!-- The loader has no external dependencies. Body styles follow it so it can
        paint while the fonts, scene engine and first clip travel over the network. -->
   <style>
@@ -31,10 +40,17 @@
     #loading .arm{transform-origin:49px 91px;animation:clap 1.48s infinite}
     #loading .flash{transform-origin:259px 93px;animation:snap 1.48s infinite}
     #loading .board{transform-origin:150px 174px;animation:bounce-slate 1.48s infinite}
+    #loading .meter{width:clamp(232px,31vh,320px);max-width:84vw;margin:clamp(15px,3.8vh,38px) auto 0}
     #loading .caption{
-      font:650 clamp(17px,2.4vh,24px)/1.4 onest,Arial,sans-serif;
-      letter-spacing:-.02em;margin-top:clamp(12px,2.65vh,28px);
+      display:flex;align-items:baseline;justify-content:space-between;
+      font:620 clamp(16px,2.1vh,21px)/1.4 onest,Arial,sans-serif;
+      letter-spacing:-.015em;margin-bottom:.62em;
     }
+    #loadPercent{color:#ffce13;font-weight:780;font-variant-numeric:tabular-nums}
+    #loadTrack{height:7px;overflow:hidden;border-radius:8px;background:#ffffff25}
+    #loadTrack span{display:block;width:100%;height:100%;border-radius:8px;
+      background:#ffce13;transform:scaleX(0);transform-origin:left center}
+    #loading .dots{margin-left:.06em}
     #loading .dots{position:absolute;color:#ffce13;letter-spacing:.045em}
     #loading .dots i{display:inline-block;font-style:normal;animation:dot-up 1.05s ease-in-out infinite}
     #loading .dots i:nth-child(2){animation-delay:.11s}
@@ -66,15 +82,15 @@
       #loading{transition:none!important}
     }
   </style>
-  <script defer src="assets/language.js"></script>
+  <script defer src="assets/language.js?v=3"></script>
   <script defer src="assets/scripts.js"></script>
   <script defer src="assets/stage/rigs.js"></script>
   <script defer src="assets/stage/cable.js"></script>
   <script defer src="assets/scenes.js"></script>
-  <script defer src="assets/transitions.js"></script>
-  <script defer src="assets/reel.js?v=2"></script>
-  <script defer src="assets/album.js?v=2"></script>
-  <script defer src="assets/site.js"></script>
+  <script defer src="assets/transitions.js?v=3"></script>
+  <script defer src="assets/reel.js?v=3"></script>
+  <script defer src="assets/album.js?v=3"></script>
+  <script defer src="assets/site.js?v=3"></script>
 </head>
 <body>
   <div id="loading">
@@ -99,13 +115,19 @@
               <path d="M271 81l9-12m-5 25 17-2m-21 14 11 10"/>
             </g>
             <g fill="#111017">
-              <text transform="translate(57 169) skewX(-12)" textLength="183" lengthAdjust="spacingAndGlyphs" style="font:900 34px unbounded,Arial,sans-serif;letter-spacing:-.05em">WorkFlou</text>
+              <text transform="translate(57 169) skewX(-12)" textLength="183" lengthAdjust="spacingAndGlyphs" style="font:450 35px unbounded,Arial,sans-serif;letter-spacing:-.04em"><tspan font-weight="900">Viral</tspan>Lab</text>
               <path d="M55 183h187v3H55zm0 9h43v3H55zm50 0h89v3h-89zm96 0h41v3h-41z"/>
             </g>
           </g>
         </g>
       </svg>
-      <div class="caption" role="status"><span id="loadText">Загрузка сайта</span><span class="dots" aria-hidden="true"><i>.</i><i>.</i><i>.</i></span></div>
+      <div class="meter">
+        <div class="caption">
+          <span><span id="loadText">Загрузка сайта</span><span class="dots" aria-hidden="true"><i>.</i><i>.</i><i>.</i></span></span>
+          <span id="loadPercent" aria-hidden="true">0%</span>
+        </div>
+        <div id="loadTrack" role="progressbar" aria-labelledby="loadText" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span></span></div>
+      </div>
       <a id="loadRetry" href="" hidden>Обновить страницу</a>
     </div>
   </div>
@@ -122,6 +144,45 @@
         retry.textContent='Reload page';
       }
       html.classList.add('starting');
+      // The percentage tracks completed startup work: styles and scripts,
+      // decoded media, then the first composed frame. Never advance on a timer.
+      const track=document.getElementById('loadTrack'),number=document.getElementById('loadPercent');
+      const reduced=matchMedia('(prefers-reduced-motion:reduce)');
+      let target=0,displayed=0,frame=0,last=0;
+      function draw(value){
+        displayed=value;
+        track.firstElementChild.style.transform='scaleX('+(value/100)+')';
+        const percent=Math.floor(value);
+        track.setAttribute('aria-valuenow',percent);
+        number.textContent=percent+'%';
+      }
+      function tick(now){
+        frame=0;
+        const dt=Math.max(0,Math.min(64,now-last));
+        last=now;
+        draw(Math.min(target,displayed+dt*.24));
+        if(displayed<target)frame=requestAnimationFrame(tick);
+      }
+      function advance(value){
+        target=Math.max(target,Math.min(100,value));
+        if(reduced.matches)draw(target);
+        else if(!frame&&displayed<target){
+          last=performance.now();
+          frame=requestAnimationFrame(tick);
+        }
+      }
+      const files='script[defer][src],link[rel="stylesheet"]';
+      let loaded=0;
+      function fileReady(event){
+        if(!event.target.matches?.(files))return;
+        loaded++;
+        advance(20*loaded/document.querySelectorAll(files).length);
+      }
+      document.addEventListener('load',fileReady,true);
+      window.addEventListener('DOMContentLoaded',()=>{
+        document.removeEventListener('load',fileReady,true);
+        advance(20);
+      },{once:true});
       const blockKeys=e=>{
         if(e.key==='Tab'&&!retry.hidden)return;
         if(!e.ctrlKey&&!e.metaKey&&!e.altKey&&[' ','Tab','ArrowLeft','ArrowRight'].includes(e.key)){
@@ -133,24 +194,27 @@
       const started=performance.now();
       const longWait=setTimeout(()=>{retry.hidden=false},15000);
       return {
-        started,
+        started,advance,
         finish(){
+          target=100;
+          cancelAnimationFrame(frame);
+          draw(100);
           clearTimeout(longWait);
           window.removeEventListener('keydown',blockKeys,true);
-          screen.classList.add('leaving');
+          setTimeout(()=>screen.classList.add('leaving'),reduced.matches?0:100);
           setTimeout(()=>{
             html.classList.remove('starting');
             screen.remove();
-            document.dispatchEvent(new Event('workflou-ready'));
-          },matchMedia('(prefers-reduced-motion:reduce)').matches?0:300);
+            document.dispatchEvent(new Event('virallab-ready'));
+          },reduced.matches?0:390);
         }
       };
     })();
   </script>
   <link rel="stylesheet" href="assets/fonts.css">
-  <link rel="stylesheet" href="assets/site.css">
-  <link rel="stylesheet" href="assets/home.css">
-  <link rel="stylesheet" href="assets/album.css">
+  <link rel="stylesheet" href="assets/site.css?v=3">
+  <link rel="stylesheet" href="assets/home.css?v=3">
+  <link rel="stylesheet" href="assets/album.css?v=3">
   <link rel="stylesheet" href="assets/player.css">
   <svg width="0" height="0" class="icons" aria-hidden="true">
     <symbol id="play" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M5 2.8Q5 1.6 6.2 2.3L21 11.2Q22.2 12 21 12.8L6.2 21.7Q5 22.4 5 21.2Z"/></symbol>
@@ -171,8 +235,13 @@
     <symbol id="expand" viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/></symbol>
     <symbol id="shrink" viewBox="0 0 24 24"><path d="M4 9h5V4m6 0v5h5m0 6h-5v5m-6 0v-5H4"/></symbol>
     <symbol id="close" viewBox="0 0 24 24"><path d="m5 5 14 14m0-14L5 19"/></symbol>
-    <symbol id="grid" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M2 2h8.5v8.5H2zm11.5 0H22v8.5h-8.5zM2 13.5h8.5V22H2zm11.5 0H22V22h-8.5z"/></symbol>
-    <symbol id="pin" viewBox="0 0 24 24"><path d="M20 10c0 5-6 10-8 12-2-2-8-7-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="2.6"/></symbol>
+    <symbol id="posters" viewBox="0 0 24 24">
+      <path d="M5 19 2 6l14-3 .5 2M8 8h14v13H8zM8 18l4-4 3 3 3-3 4 4"/>
+      <circle cx="17.5" cy="11.5" r="1" fill="currentColor" stroke="none"/>
+    </symbol>
+    <symbol id="slateIcon" viewBox="0 0 24 24">
+      <path d="M3 11h18v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zm0 0-1-5 18-4 1 5zM7 5l4 4m3-5 4 3M7 16h6"/>
+    </symbol>
   </svg>
   <main id="home">
     <section id="intro" aria-label="Анимационное портфолио">
@@ -182,14 +251,8 @@
         <video playsinline muted preload="auto" disablepictureinpicture></video>
       </div>
       <header>
-        <a class="wordmark" href="#home" aria-label="WorkFlou, на главную">WorkFlou</a>
-        <nav aria-label="Портфолио">
-          <a href="#films"><svg><use href="#grid"/></svg>Фильмы</a>
-          <a href="#studio">За кадром</a>
-          <a class="posterLink" href="#06">Афиши</a>
-          <a class="locale"></a>
-        </nav>
-        <a class="city-link" href="#city" aria-label="Город историй"><svg><use href="#pin"/></svg><span>Город историй</span></a>
+        <span class="wordmark"><strong>Viral</strong>Lab</span>
+        <a class="locale"></a>
       </header>
       <div class="lead">
         <h1>
@@ -201,7 +264,6 @@
           </svg>
         </h1>
         <p>Пишу, озвучиваю и анимирую короткие истории об играх, науке и странных совпадениях.</p>
-        <a class="watch" href="#films">Все фильмы<svg class="down"><use href="#arrow"/></svg></a>
       </div>
       <div class="scene" aria-hidden="true"><div class="speed"></div></div>
       <div class="fade-to-films" aria-hidden="true"></div>
@@ -224,8 +286,7 @@
         <div class="film-heading">
           <h2>Все фильмы</h2>
           <nav aria-label="Все фильмы">
-            <a id="albumPoster" href="#01">Афиши<svg><use href="#arrow"/></svg></a>
-            <button type="button" class="making" aria-haspopup="dialog">За кадром</button>
+            <button type="button" class="nav-icon making" aria-haspopup="dialog" aria-label="За кадром" title="За кадром"><svg aria-hidden="true"><use href="#slateIcon"/></svg></button>
             <a class="locale"></a>
           </nav>
           <button id="holdPrint" class="round" aria-pressed="false"><svg><use href="#pause"/></svg></button>
@@ -239,25 +300,14 @@
         <span class="sr-only" id="announcer" aria-live="polite"></span>
       </div>
     </section>
-    <section id="studio">
-      <h2>За кадром</h2>
-      <div>
-        <p>Иногда всё начинается с одного вопроса. Почему нельзя подарить другу шапку в игре? Или как кухонная тёрка стала злодеем из комикса?</p>
-        <p>Я пишу сценарий, записываю голос и ставлю сцены с рисованными героями в объёмных декорациях. В каждом выпуске можно заглянуть за кадр и прочитать текст озвучки.</p>
-        <button id="notesLink" class="watch">Как я делал фильм <svg><use href="#arrow"/></svg></button>
-      </div>
-    </section>
-    <footer><a class="wordmark" href="#home">WorkFlou</a><a href="#home">Наверх <svg><use href="#arrow"/></svg></a></footer>
   </main>
   <main id="billboard" hidden>
     <header>
-      <a class="wordmark" href="#home" aria-label="WorkFlou, на главную">WorkFlou</a>
+      <a class="wordmark" href="#home" aria-label="ViralLab, на главную"><strong>Viral</strong>Lab</a>
       <nav aria-label="Портфолио">
-        <button id="libraryButton" aria-label="Все фильмы" aria-controls="films"><svg><use href="#grid"/></svg><span>Фильмы</span></button>
-        <button id="processButton" aria-haspopup="dialog">За кадром</button>
+        <button id="processButton" class="nav-icon" aria-haspopup="dialog" aria-label="За кадром" title="За кадром"><svg aria-hidden="true"><use href="#slateIcon"/></svg></button>
         <a class="locale"></a>
       </nav>
-      <a class="city-link" href="#city"><svg><use href="#pin"/></svg><span>Город историй</span></a>
     </header>
     <div id="art" aria-hidden="true"></div>
     <canvas id="posterStage" width="1200" height="1100" aria-hidden="true"></canvas>
@@ -277,23 +327,14 @@
     </section>
     <div id="strip" role="group" aria-label="Выбрать фильм"></div>
   </main>
-  <section id="city" hidden aria-label="Город историй">
-    <div class="map-area">
-      <div id="map"><img src="assets/art/07.webp" alt="Вечерний город с бургерной, замком, игровым залом, лифтом, кухней и остановкой"></div>
-      <div class="city-name"><b class="wordmark">WorkFlou</b><h2>Город историй</h2><a class="locale"></a></div>
-      <a id="back" class="back" href="#home"><svg class="flip"><use href="#arrow"/></svg><span>На главную</span></a>
-    </div>
-    <div id="mapList"></div>
-  </section>
   <dialog id="process" aria-labelledby="aboutTitle">
     <div class="panel-top"><h2 id="aboutTitle">За кадром</h2><button class="round close" aria-label="Закрыть" autofocus><svg><use href="#close"/></svg></button></div>
     <div class="process-body">
       <div class="process-left">
-        <img id="realFrame" alt="">
+        <a id="filmPoster"><img id="realFrame" alt=""><svg aria-hidden="true"><use href="#posters"/></svg></a>
         <button id="fromProcess" class="watch"><svg><use href="#play"/></svg>Смотреть</button>
       </div>
       <div class="notes">
-        <p>Я делаю короткие мультфильмы об играх, науке и странных совпадениях. Пишу сценарий, готовлю озвучку и ставлю сцены с рисованными героями в объёмных декорациях.</p>
         <h3 id="makingTitle"></h3>
         <p id="synopsis"></p>
         <p id="making"></p>
@@ -321,7 +362,7 @@
               <div class="shares"><svg><use href="#shareGlyph"/></svg><span>0</span></div>
               <div class="record"></div>
             </div>
-            <div class="feed-caption"><strong>@WorkFlou</strong><span></span><small>♫ &nbsp; WorkFlou</small></div>
+            <div class="feed-caption"><strong>@<b>Viral</b>Lab</strong><span></span><small>♫ &nbsp; ViralLab</small></div>
             <div class="feed-nav">
               <svg viewBox="0 0 24 24"><path fill="currentColor" d="M3 11 12 3l9 8v10h-7v-7h-4v7H3Z"/></svg>
               <svg viewBox="0 0 24 24"><circle cx="10" cy="7" r="4"/><path d="M3 21v-2a7 6 0 0 1 14 0v2zm14-17q5 3 0 7m2 3q3 1 3 6"/></svg>

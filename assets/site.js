@@ -1,26 +1,26 @@
 const films = [
   {
-    topic:'Покемоны', title:['Вторая','шапка'], widths:[490,418], duration:'1:09', color:'#869ffc', focus:'42%', pin:[42,16],
+    topic:'Покемоны', title:['Вторая','шапка'], widths:[490,418], duration:'1:09', color:'#869ffc', focus:'42%',
     note:'У Кэна две шапки. Как передать одну другу, если каждый играет на своём картридже? Я соединил две приставки проводом, а в финале вернулся к вопросу, откуда у Кэна взялась вторая шапка.'
   },
   {
-    topic:'Токсоплазма', title:['Бургерная','Вити'], widths:[507,327], duration:'1:11', color:'#6ef9ca', focus:'51%', pin:[25,39],
+    topic:'Токсоплазма', title:['Бургерная','Вити'], widths:[507,327], duration:'1:11', color:'#6ef9ca', focus:'51%',
     note:'У крысы, волка и владельца бургерной есть кое-что общее. Я чередую три истории и оставляю Витю напоследок. Самая важная улика всё это время была у него на кухне.'
   },
   {
-    topic:'Nintendo', title:['Зельда на','Свитч 2'], widths:[507,452], duration:'1:11', color:'#c99ffb', focus:'37%', pin:[49,43],
+    topic:'Nintendo', title:['Зельда на','Свитч 2'], widths:[507,452], duration:'1:11', color:'#c99ffb', focus:'37%',
     note:'Здесь два таймера. На одном идёт отсчёт до релиза игры в Нью-Йорке, на другом уже запущена её копия. Чтобы показать разницу во времени, я поставил в кадре рядом часы двух городов.'
   },
   {
-    topic:'Кордицепс', title:['Лена,','быстрее!'], widths:[396,505], duration:'1:18', color:'#01263b', focus:'34%', pin:[81,23], dark:true,
+    topic:'Кордицепс', title:['Лена,','быстрее!'], widths:[396,505], duration:'1:18', color:'#01263b', focus:'34%', dark:true,
     note:'Сначала слышно «Лена, быстрее! Я тебя догоняю!». Зритель видит погоню, а потом узнаёт, почему герой так отчаянно просит жену бежать. Последнюю сцену заканчивает щелчок замка.'
   },
   {
-    topic:'Черепашки-ниндзя', title:['Шреддер','на кухне'], widths:[490,474], duration:'1:17', color:'#fc5945', focus:'28%', pin:[77,55],
+    topic:'Черепашки-ниндзя', title:['Шреддер','на кухне'], widths:[490,474], duration:'1:17', color:'#fc5945', focus:'28%',
     note:'Сначала на кухне достаётся тёрке. Затем действие переносится в 1983 год, к двум художникам за столом. Пока они рисуют первых черепах, в кадре появляется и будущий злодей.'
   },
   {
-    topic:'Флэппи Бёрд', title:['Вторая','труба'], widths:[500,456], duration:'1:18', color:'#fec903', focus:'41%', pin:[34,72],
+    topic:'Флэппи Бёрд', title:['Вторая','труба'], widths:[500,456], duration:'1:18', color:'#fec903', focus:'41%',
     note:'Сын разбивает телефон и тут же просит мамин. Посреди истории я даю послушать, как автор игры искал звук удара птицы о трубу. В финале телефон снова в кадре, только играет уже мама.'
   }
 ];
@@ -29,7 +29,6 @@ const $ = selector => document.querySelector(selector);
 const code = i => String(i+1).padStart(2,'0');
 const nameOf = i => films[i].title.join(' ');
 const watchLabel = (i,watch=true)=>english?(watch?'Watch ':'Select ')+nameOf(i):(watch?'Смотреть':'Выбрать')+' фильм «'+nameOf(i)+'»';
-const playIcon='<svg aria-hidden="true"><use href="#play"/></svg>';
 const billboard=$('#billboard');
 const cinema=$('#cinema');
 const video=$('#cinema video');
@@ -59,17 +58,11 @@ function makeButton(parent, className, label, html, click) {
 films.forEach((film,i)=>{
   const title=nameOf(i);
   const number=code(i);
-  const watchText=watchLabel(i);
   const still='<img src="assets/stills/'+number+'.webp" alt="" style="object-position:50% '+film.focus+'">';
   makeButton('#strip','tile',title,still+'<span>'+number+'</span><b>'+title+'</b>',()=>{
     if(current===i)showFilm(i);
     else selectFilm(i);
   });
-  const point=makeButton('#map','pin',watchText,'<span>'+playIcon+'</span><b>'+title+'</b>',()=>showFilm(i));
-  point.style.left=film.pin[0]+'%';
-  point.style.top=film.pin[1]+'%';
-  point.style.animationDelay=(i*.06)+'s';
-  makeButton('#mapList','map-row',watchText,'<span>'+number+'</span><strong>'+title+'</strong><small>'+film.duration+'</small>'+playIcon,()=>showFilm(i));
 });
 
 function selectFilm(i) {
@@ -78,10 +71,9 @@ function selectFilm(i) {
 }
 function render(){
   const route=location.hash.slice(1);
-  const map=route==='city';
   const poster=/^0[1-6]$/.test(route);
   const i=poster?Number(route)-1:current;
-  const home=!poster&&!map;
+  const home=!poster;
   const rootEl=document.documentElement;
   const fromPoster=!billboard.hidden;
   if(poster&&fromPoster&&previous!==i){
@@ -90,23 +82,18 @@ function render(){
   }else if(!poster||!fromPoster)sceneChange.clear();
   $('#home').hidden=!home;
   billboard.hidden=!poster;
-  $('#city').hidden=!map;
-  if(map){
-    $('#back').href=fromPoster?'#'+code(current):'#home';
-    $('#back span').textContent=tr(fromPoster?'Афиши':'На главную');
-  }
   if(!poster){
     previous=-1;
-    rootEl.style.setProperty('--paper',map?'#151944':'#101017');
+    rootEl.style.setProperty('--paper','#101017');
     rootEl.style.setProperty('--ink','#fff7e6');
     rootEl.style.setProperty('--contrast','#101017');
   }
   const film=films[i];
-  document.querySelector('meta[name=theme-color]').content=map?'#151944':home?'#101017':film.color;
-  document.title=home?(english?'WorkFlou · Animated shorts':'WorkFlou · Короткие мультфильмы'):(map?tr('Город историй'):nameOf(i))+' · WorkFlou';
+  document.querySelector('meta[name=theme-color]').content=home?'#101017':film.color;
+  document.title=home?(english?'ViralLab · Animated shorts':'ViralLab · Короткие мультфильмы'):nameOf(i)+' · ViralLab';
   current=i;
-  setView(map?'off':poster?'poster':'intro');
-  if(!home||!['films','studio'].includes(route))window.scrollTo(0,0);
+  setView(poster?'poster':'intro');
+  if(!home||route!=='films')window.scrollTo(0,0);
   else $('#'+route).scrollIntoView();
   if(!poster||previous===i)return;
   previous=i;
@@ -158,6 +145,14 @@ function openProcess(index=current){
   $('#synopsis').textContent=synopsis[index];
   $('#making').textContent=films[index].note;
   $('#transcript').textContent=transcripts[index];
+  const posterLink=$('#filmPoster');
+  if(billboard.hidden){
+    posterLink.href='#'+code(index);
+    posterLink.title=(english?'Animated poster · ':'Анимированная афиша · ')+nameOf(index);
+    posterLink.setAttribute('aria-label',posterLink.title);
+  }else{
+    for(const attr of ['href','aria-label','title'])posterLink.removeAttribute(attr);
+  }
   $('#realFrame').src='assets/stills/'+code(index)+'.webp';
   $('#realFrame').alt=english?'Still from '+nameOf(index):'Кадр из фильма «'+nameOf(index)+'»';
   $('details').open=false;
@@ -165,7 +160,6 @@ function openProcess(index=current){
   $('#process').scrollTop=0;
 }
 
-$('#libraryButton').onclick=()=>{album.select(current);location.hash='films'};
 $('#processButton').onclick=()=>openProcess();
 $('#fromProcess').onclick=()=>{$('#process').close();showFilm(processIndex)};
 $('#watch').onclick=()=>showFilm(current);
@@ -378,7 +372,6 @@ document.querySelectorAll('dialog').forEach(dialog=>{
 });
 window.addEventListener('keydown',e=>{
   if(e.ctrlKey||e.altKey||e.metaKey||e.shiftKey)return;
-  if(e.key==='Escape'&&!$('#city').hidden&&!$('dialog[open]')){location.hash=$('#back').hash;return}
   if(billboard.hidden||$('dialog[open]'))return;
   if(e.key==='ArrowRight'||e.key==='ArrowLeft'){
     e.preventDefault();
@@ -396,18 +389,12 @@ billboard.addEventListener('touchend',e=>{
   const dy=e.changedTouches[0].clientY-start.clientY;
   if(Math.abs(dx)>55&&Math.abs(dx)>Math.abs(dy)*1.5)selectFilm(current+(dx<0?1:-1));
 },{passive:true});
-// A fragment jump would skip the part of the page where the two scenes meet.
-// Keep normal links and history, but scroll between sections on the same page.
-$('#home').addEventListener('click',event=>{
-  if(event.defaultPrevented||event.button!==0||event.altKey||event.metaKey||event.ctrlKey||event.shiftKey)return;
-  const link=event.target.closest('a[href^="#"]');
-  if(!link||!['#home','#films','#studio'].includes(link.hash))return;
-  const target=$(link.hash);
-  event.preventDefault();
-  if(location.hash!==link.hash)history.pushState(null,'',link.hash);
-  target.setAttribute('tabindex','-1');
-  target.focus({preventScroll:true});
-  target.scrollIntoView({block:'start',behavior:reduced.matches?'instant':'smooth'});
+// Return to the same gallery position with the browser's Back gesture.
+$('#filmPoster').addEventListener('click',event=>{
+  if(!event.currentTarget.hasAttribute('href')||event.defaultPrevented||event.button!==0||
+    event.altKey||event.metaKey||event.ctrlKey||event.shiftKey)return;
+  $('#process').close();
+  if(location.hash!=='#films')history.replaceState(null,'','#films');
 });
 const album=makeAlbum();
 const setView=makeReel();

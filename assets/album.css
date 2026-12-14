@@ -5,16 +5,14 @@
 .locale b{opacity:.62;font-weight:600}
 .locale span{opacity:.4}
 .locale:hover b{opacity:1;text-decoration:underline}
-#intro .locale{gap:.22em}
+#intro .locale{min-height:44px}
 #intro .locale strong{color:var(--gold)}
-.city-name .locale{font-size:clamp(15px,1.3vw,24px);pointer-events:auto}
 #synopsis{font-weight:750}
 /* The film gallery uses the same dark ground, type and controls as the opening scene. */
 #films{
   position:relative;isolation:isolate;overflow:hidden;background:var(--base);
   color:var(--light);
 }
-#home:is([tabindex="-1"]),#films[tabindex="-1"],#studio[tabindex="-1"]{outline:none}
 .lightbox,.lightbox::after,.light,.light video{position:absolute;inset:0;pointer-events:none}
 .lightbox{z-index:-1;overflow:hidden}
 .light{
@@ -68,19 +66,12 @@
   container-type:size;display:grid;grid-template-rows:16% 60% 24%;
   touch-action:pan-y pinch-zoom;user-select:none;
 }
-.film-heading,.film-heading nav,#albumPoster{display:flex;align-items:center}
+.film-heading,.film-heading nav{display:flex;align-items:center}
 .film-heading{padding-top:3cqh;gap:2.4cqw}
 #home .film-heading h2{font-size:min(4.45cqw,7cqh);font-weight:810;letter-spacing:-.02em;margin-right:auto;white-space:nowrap}
-.film-heading nav{
-  padding:0;margin:0;box-shadow:none;background:none;gap:2.55cqw;letter-spacing:-.03em;
-  font-size:clamp(15px,1.46cqw,30px);font-weight:700;white-space:nowrap;
-}
-.film-heading nav>*{transition:color .2s}
-#albumPoster{gap:.42em}
-#albumPoster svg{rotate:-38deg;stroke-width:2.5}
+.film-heading nav{gap:clamp(6px,.8cqw,20px);font-size:clamp(16px,1.45cqw,30px)}
 .film-heading .locale strong,.film-heading nav a:hover{color:var(--gold)}
 .film-heading .locale{padding:.32em 0}
-.film-heading .making::after{display:none}
 #films .round{
   border-color:#fff8;background:#10101755;
   justify-content:center;aspect-ratio:1;transition:background .22s,color .22s,border-color .22s;
@@ -97,25 +88,21 @@
   border-radius:.23cqw;isolation:isolate;cursor:pointer;pointer-events:auto;
   box-shadow:inset 0 1px 0 #fff,0 1px 3px #0005,0 1.25cqw 2.8cqw -1.5cqw #000b;
 }
-/* The three pieces of tape are cut from the original scrapbook mockup.
-   Keep the tape attached to each print, including during a page turn. */
+/* Two transparent tape shapes share one 453 x 140 sprite. */
 .print::before{
   content:'';position:absolute;z-index:1;pointer-events:none;
-  background:url('album/sheet.png') no-repeat;
-  background-size:calc(158600% / var(--w)) calc(99200% / var(--h));
-  background-position:calc(100% * var(--x) / (1586 - var(--w))) calc(100% * var(--y) / (992 - var(--h)));
+  background:url('album/tape.png') no-repeat;
 }
 .p0::before,.p2::before{
-  --x:74;--y:325;--w:147;--h:140;width:31.5%;aspect-ratio:1.05;
-  clip-path:polygon(5% 68%,18% 61%,18% 58%,85% 8%,92% 9%,92% 30%,87% 35%,88% 40%,19% 86%,10% 91%);
-  opacity:.91;
+  background-size:calc(45300% / 147) 100%;
+  width:31.5%;aspect-ratio:1.05;opacity:.91;
 }
 .p0::before{left:-7.7%;top:-10.7%;rotate:9deg}
 .p2::before{bottom:-9.2%;right:-6.6%;rotate:-5deg}
 .p1::before{
-  --x:681;--y:212;--w:302;--h:137;left:25%;top:-12.85%;width:52%;height:28%;
+  background-size:150% calc(14000% / 137);background-position:right top;
+  left:25%;top:-12.85%;width:52%;height:28%;
   rotate:2.5deg;opacity:.78;filter:saturate(.48);
-  clip-path:polygon(3% 49%,8% 38%,96% 2%,99% 65%,2% 95%);
 }
 /* Place tape on the actual print so the old and new photos keep their
    own arrangement while they overlap. Mirroring keeps torn edges distinct. */
@@ -239,10 +226,13 @@
 }
 @media(max-width:670px) and (max-aspect-ratio:9/10){
   .album{height:min(100svh,226vw);grid-template-rows:15% 54.5% 30.5%}
-  .film-heading{display:grid;grid-template-columns:1fr auto;grid-template-rows:1fr auto;align-content:center;row-gap:1.1cqh;padding:2cqh 0 0}
-  #home .film-heading h2{font-size:8.85cqw;align-self:end}
-  .film-heading nav{grid-row:2;grid-column:1/3;justify-content:space-between;font-size:clamp(13px,3.65cqw,19px)}
-  #holdPrint{width:clamp(34px,9cqw,46px);align-self:end}
+  .film-heading{padding:1.25cqh 0 0;gap:1cqw}
+  #home .film-heading h2{font-size:min(6.6cqw,3.75cqh)}
+  .film-heading nav{font-size:14px;gap:0}
+  .film-heading nav .locale{font-size:13px;margin:0 3px;justify-content:center;min-width:32px}
+  .film-heading .locale :is(span,strong){display:none}
+  .film-heading .locale b{opacity:1}
+  #holdPrint{width:clamp(36px,10cqw,46px)}
   .p1{top:32%}
   #older,#newer{top:32%;min-width:36px}
   .print{border-radius:2px}
@@ -263,20 +253,16 @@
 }
 @media(max-width:650px){
   #intro header,#billboard header{left:3%;right:3%}
-  #intro nav,#billboard nav{gap:2.5vw;font-size:clamp(11px,3vw,14px)}
-  #intro .wordmark,#billboard .wordmark{font-size:clamp(17px,4.7vw,23px)}
-  #intro .locale,#billboard .locale{font-size:12px}
-  #intro .locale span,#intro .locale strong,#billboard .locale span,#billboard .locale strong{display:none}
-  #intro .locale b,#billboard .locale b{opacity:1;font-weight:800}
-  #intro .city-link,#billboard .city-link{font-size:11.5px}
-  :lang(en) .city-link::after,#intro:lang(en) .city-link::after{content:'City ↗'}
-  #intro:lang(en) nav a:nth-child(2){font-size:0}
-  #intro:lang(en) nav a:nth-child(2)::after{content:'About';font-size:12px}
-  #billboard:lang(en) #processButton{font-size:0}
-  #billboard:lang(en) #processButton::before{content:'Making of';font-size:12px}
+  #billboard nav{gap:3px}
+  #billboard .wordmark{font-size:clamp(20px,5.6vw,27px)}
+  #intro .locale,#billboard .locale{font-size:14px;margin-left:9px}
+  #billboard nav{padding:0 .35em}
+  .nav-icon{width:40px}
 }
 @media(max-width:370px){
-  #intro header .city-link,#billboard header .city-link{font-size:11px;padding:.42em .6em}
+  #home .film-heading h2{font-size:5.7cqw}
+  #billboard .wordmark{font-size:18px}
+  #intro .locale,#billboard .locale{margin-left:4px}
 }
 #synopsis{margin-bottom:.55em}
 
