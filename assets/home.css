@@ -15,6 +15,7 @@
 .footage{z-index:-3;overflow:hidden;background:#1a1928}
 .footage video{position:absolute;display:block;inset:0 0 0 auto;width:92%;height:100%;object-fit:cover;object-position:50% 45%;opacity:0}
 .footage video.show{opacity:1}
+#intro,#films,#billboard{contain:layout paint}
 .footage video.retiring{z-index:1;opacity:1}
 .footage::after{
   z-index:2;
@@ -49,9 +50,9 @@
 }
 #action,#posterStage,.old-cast{
   position:absolute;display:block;inset:0;width:100%;height:100%;
-  pointer-events:none;z-index:1;filter:drop-shadow(3px 6px 0 #10092044);
+  pointer-events:none;z-index:1;
 }
-#action,#intro .old-cast{filter:drop-shadow(1px 5px 0 #160f2066)}
+/* Composite the transparent stage directly. A filter here touches every screen pixel on each frame. */
 #strip,.poster-actions{position:relative;z-index:2}
 .poster-actions{display:flex;align-items:center;gap:1vw}
 :is(#freeze,.old-freeze){--button-size:clamp(39px,3.8vw,77px);width:var(--button-size);height:var(--button-size);border:2px solid currentColor}
@@ -64,7 +65,7 @@
 .print-out{isolation:isolate;z-index:2;will-change:opacity}
 #billboard .print-out{background:var(--paper);color:var(--ink);z-index:4}
 .old-rays{position:absolute;z-index:-1}
-.pass-by{width:100%;height:100%;z-index:6;filter:drop-shadow(0 5px 0 #160f2040)}
+.pass-by{width:100%;height:100%;z-index:6}
 #strip,#intro header{z-index:5}
 .speed,:is(#art,.old-rays)::before{
   position:absolute;inset:6% -20% -14%;content:'';z-index:-1;

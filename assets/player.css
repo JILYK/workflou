@@ -128,6 +128,14 @@
   display:grid;place-items:center;background:#090914aa;color:white;opacity:0;
   transform:scale(.88);transition:opacity .17s,transform .17s;box-shadow:0 0 0 1px #fff4;
 }
+.film-wait{display:none}
+#cinema.buffering:not(.launching,.paused,.seeking) .film-wait{
+  display:block;position:absolute;pointer-events:none;max-width:90%;
+  border-radius:2em;padding:.6em 1em;color:var(--snow);background:#101017da;
+  font:650 clamp(14px,1.8dvh,22px)/1.2 onest,sans-serif;
+  animation:wait-label .15s ease-out .3s backwards;
+}
+@keyframes wait-label{from{opacity:0}to{opacity:1}}
 .pause-mark svg{width:44%;height:44%;translate:4% 0}
 #cinema.paused:not(.launching,.seeking) .pause-mark{opacity:1;transform:scale(1)}
 .movie-tools{

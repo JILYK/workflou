@@ -58,7 +58,7 @@ function makeButton(parent, className, label, html, click) {
 films.forEach((film,i)=>{
   const title=nameOf(i);
   const number=code(i);
-  const still='<img src="assets/stills/'+number+'.webp" alt="" style="object-position:50% '+film.focus+'">';
+  const still='<img data-src="assets/stills/'+number+'.webp" alt="" style="object-position:50% '+film.focus+'">';
   makeButton('#strip','tile',title,still+'<span>'+number+'</span><b>'+title+'</b>',()=>{
     if(current===i)showFilm(i);
     else selectFilm(i);
@@ -93,6 +93,11 @@ function render(){
   document.title=home?(english?'ViralLab · Animated shorts':'ViralLab · Короткие мультфильмы'):nameOf(i)+' · ViralLab';
   current=i;
   setView(poster?'poster':'intro');
+  // The six full poster stills are only needed on the separate poster view.
+  if(poster)for(const img of document.querySelectorAll('#strip img[data-src]')){
+    img.src=img.dataset.src;
+    img.removeAttribute('data-src');
+  }
   if(!home||route!=='films')window.scrollTo(0,0);
   else $('#'+route).scrollIntoView();
   if(!poster||previous===i)return;
@@ -119,6 +124,22 @@ function render(){
   });
 }
 
+// Both encodes keep the film's exact frame rate and original audio.
+function useStreamCopy(){
+  if(location.protocol==='file:')return false;
+  const network=navigator.connection;
+  if(network?.saveData)return true;
+  if(network?.downlink>0)return network.downlink<8;
+  // Browsers without the Network Information API can use the bytes actually
+  // received during startup. Exclude cache hits and previously played films.
+  const samples=performance.getEntriesByType('resource').filter(r=>
+    r.transferSize>10000&&r.initiatorType!=='video'&&r.responseEnd>r.responseStart);
+  if(!samples.length)return false;
+  const ms=Math.max(...samples.map(r=>r.responseEnd))-Math.min(...samples.map(r=>r.responseStart));
+  const bytes=samples.reduce((n,r)=>n+r.transferSize,0);
+  return bytes>180000&&bytes*8/ms<8000;
+}
+
 function showFilm(n) {
   const opening=!cinema.open;
   resetPlayer();
@@ -132,7 +153,8 @@ function showFilm(n) {
   video.setAttribute('aria-label',title);
   video.poster='assets/stills/'+file+'.webp';
   video.preload='auto';
-  video.src=$('#direct').href='assets/films/'+file+'.mp4';
+  $('#direct').href='assets/films/'+file+'.mp4';
+  video.src=useStreamCopy()?'assets/stream/'+file+'.mp4':$('#direct').href;
   $('#total').textContent=films[playing].duration;
   if(opening)cinema.showModal();
   if(opening&&!reduced.matches)launchPhone(file,title);
@@ -190,7 +212,6 @@ function launchPhone(file,title){
   $('.feed-caption span').textContent=title;
   cinema.classList.add('launching');
   // Keep the first frame and sound at 0:00 until the overlay has dissolved.
-  video.load();
   const start=performance.now();
   let lastUpdate=-100;
   function count(now){
@@ -245,8 +266,12 @@ function tickPlayer(now=performance.now()){
   }
   clockFrame=requestAnimationFrame(tickPlayer);
 }
+let pendingSeek=0;
 function resetPlayer(){
   endLaunch();
+  clearTimeout(pendingSeek);
+  pendingSeek=0;
+  cinema.classList.remove('buffering');
   cancelAnimationFrame(clockFrame);
   clockFrame=0;
   dragging=resumeAfterSeek=false;
@@ -259,6 +284,11 @@ function resetPlayer(){
 function finishSeek(){
   if(!dragging)return;
   dragging=false;
+  if(pendingSeek){
+    clearTimeout(pendingSeek);
+    pendingSeek=0;
+    video.currentTime=timeline.valueAsNumber;
+  }
   cinema.classList.remove('seeking');
   syncPosition();
   if(resumeAfterSeek&&cinema.open)video.play().catch(updateMovieControls);
@@ -277,8 +307,18 @@ timeline.addEventListener('pointerdown',e=>{
 });
 timeline.addEventListener('input',()=>{
   if(!Number.isFinite(video.duration))return;
-  video.currentTime=timeline.valueAsNumber;
-  progress(timeline.valueAsNumber,video.duration);
+  // Update the visible time immediately. For remote, unbuffered media,
+  // avoid opening a new byte-range request at each pixel of a drag.
+  const target=timeline.valueAsNumber;
+  const ranges=video.buffered;
+  let local=location.protocol==='file:';
+  for(let i=0;i<ranges.length&&!local;i++)local=ranges.start(i)<=target&&target<=ranges.end(i);
+  clearTimeout(pendingSeek);
+  pendingSeek=0;
+  if(dragging&&!local){
+    pendingSeek=setTimeout(()=>{pendingSeek=0;video.currentTime=target},100);
+  }else video.currentTime=target;
+  progress(target,video.duration);
   wakeControls();
 });
 for(const event of ['pointerup','pointercancel','lostpointercapture','blur'])timeline.addEventListener(event,finishSeek);
@@ -354,7 +394,17 @@ cinema.addEventListener('keydown',e=>{
 });
 $('#prev').onclick=()=>showFilm(playing-1);
 $('#next').onclick=()=>showFilm(playing+1);
-video.onerror=()=>{if(cinema.open){endLaunch();updateMovieControls();$('.error').hidden=false}};
+video.addEventListener('waiting',()=>{if(cinema.open)cinema.classList.add('buffering')});
+for(const event of ['playing','pause','error','ended','canplay'])video.addEventListener(event,()=>cinema.classList.remove('buffering'));
+video.onerror=()=>{
+  if(!cinema.open)return;
+  if(video.getAttribute('src')?.startsWith('assets/stream/')){
+    video.src=$('#direct').href;
+    if(!pendingPlayback)video.play().catch(updateMovieControls);
+    return;
+  }
+  endLaunch();updateMovieControls();$('.error').hidden=false;
+};
 cinema.addEventListener('close',()=>{
   if(document.fullscreenElement===screenArea)document.exitFullscreen().catch(()=>{});
   sceneChange.clear();

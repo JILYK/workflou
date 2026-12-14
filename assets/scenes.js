@@ -14,9 +14,13 @@ const stage = (() => {
   let c,t,film,players=[],comic,bounds,leaving,entry;
   // Reuse the rigs across loops. Prepare the next cast one actor at a time
   // outside animation callbacks. The close-up on Sasha needs extra resolution.
+  // Match internal rig textures to their on-screen size. Keep extra detail
+  // for the close-up during the running handoff.
+  const compact=Math.min(innerWidth,innerHeight)*(devicePixelRatio||1)<960;
+  const rigSize=compact?544:736;
   const ensembles=Array.from({length:6},()=>[]);
   const roles=[['player','hero'],['man','wife'],['player','artist'],['artist','wife'],[],['boyR','wife']];
-  const actorFor=(index,side)=>ensembles[index][side]??=Cast.actor(index,roles[index][side],index===3&&!side?1152:960);
+  const actorFor=(index,side)=>ensembles[index][side]??=Cast.actor(index,roles[index][side],index===3&&!side?Math.max(864,rigSize):rigSize);
   const turtles=[];
   const turtleFor=index=>turtles[index]??=Cast.jumper(index);
   const pending=new Map();
@@ -51,8 +55,9 @@ const stage = (() => {
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)schedule()});
   let sharedStudio,masterLayer;
   const scaled=(w,h)=>{
-    const ctx=layer(Math.ceil(w*.65),Math.ceil(h*.65));
-    ctx.scale(.65,.65);return ctx;
+    const pixelScale=compact?.38:.5;
+    const ctx=layer(Math.ceil(w*pixelScale),Math.ceil(h*pixelScale));
+    ctx.scale(pixelScale,pixelScale);return ctx;
   };
   // These two rigs use uncommon paint operations. Let the browser compile
   // them alongside the first media decode, before the animation clock runs.
@@ -415,7 +420,8 @@ const stage = (() => {
     }
     const anchor=document.querySelector(board?'#art':'.scene');
     const width=canvas.clientWidth,height=canvas.clientHeight;
-    const density=Math.min(window.devicePixelRatio||1,2,2100/width,1815/height);
+    const density=Math.min(window.devicePixelRatio||1,2,1920/width,1600/height,
+      Math.sqrt(1680000/(width*height)));
     const w=Math.round(width*density),h=Math.round(height*density);
     if(w!==canvas.width||h!==canvas.height){canvas.width=w;canvas.height=h}
     const aw=anchor.offsetWidth,ah=anchor.offsetHeight;

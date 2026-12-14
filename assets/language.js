@@ -43,6 +43,7 @@ const dictionary={
   'Следующий фильм':'Next film','Предыдущий фильм':'Previous film',
   'Управление фильмом':'Playback controls','Закрыть':'Close','Текст озвучки':'English transcript','Просмотр фильма':'Film player','Включить звук':'Unmute','Выключить звук':'Mute','Закрыть плеер':'Close player',
   'Назад на 5 секунд':'Back 5 seconds','Вперёд на 5 секунд':'Forward 5 seconds','На весь экран':'Full screen','Выйти из полноэкранного режима':'Exit full screen',
+  'Загрузка фильма…':'Loading film…',
   'Не удалось открыть фильм.':'Couldn’t open this film.','Скачать MP4':'Download MP4',
   'Лови шапку!':'Catch the hat!','Давай!':'Go on!','Она обратно летит!':'It’s coming back!','Ещё раз!':'Try again!','Опять у тебя!':'You’ve got it again!',
   'Вить, соли хватит?':'Enough salt, Vitya?','Ты ешь сырой фарш?!':'You eat it raw?!','Я ж выплёвываю!':'I spit it out!',

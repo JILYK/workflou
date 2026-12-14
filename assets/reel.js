@@ -22,6 +22,14 @@ function makeReel(){
   let posterPaused=reduced.matches,introLead=0,repeatCuts=[],nextPaint=0;
   let settling=false;
   const interval=1000/60;
+  const introRoute=location.hash!=='#films'&&!/^#0[1-6]$/.test(location.hash);
+  let firstSource=null;
+  function showIntro(){
+    if(!firstSource||view!=='intro'||!visible)return;
+    const src=firstSource;
+    firstSource=null;
+    load(videos[slot],src);
+  }
   const timeline=()=>repeating&&part===1?repeatCuts[0]:queue[0];
   const overlap=()=>reduced.matches ? 0 : (part&&!repeating ? .59 : .33);
   let previousFirst=-1;
@@ -63,6 +71,12 @@ function makeReel(){
   function tick(now){
     if(!enabled())return;
     if(now>=nextPaint-.8){
+      // Buffering leaves the video clock still. Reuse its last pose instead
+      // of redrawing the same frame and competing with the decoder.
+      if(view==='intro'&&videos[slot].readyState<3&&last>=0&&!videos[slot].ended){
+        frame=requestAnimationFrame(tick);
+        return;
+      }
       if(view==='intro'){
         const active=videos[slot];
         // Roll the next clip while the outgoing video is still playing.
@@ -79,6 +93,7 @@ function makeReel(){
   }
   function sync(){
     cancelAnimationFrame(frame);
+    showIntro();
     const on=enabled();
     videos.forEach((v,j)=>{
       if(on&&view==='intro'&&j===slot){
@@ -94,6 +109,7 @@ function makeReel(){
     last=-1;
     if(initialized&&view!=='off'&&visible)paint(performance.now());
     if(on){
+      preload();
       nextPaint=performance.now()+interval;
       frame=requestAnimationFrame(tick);
     }
@@ -105,29 +121,35 @@ function makeReel(){
     // discards its decoded frame without firing another loadeddata event.
     else if(v.ended||v.played.length&&v.currentTime>.05)v.currentTime=0;
   }
+  // Don't split a slow connection between three movies on first paint.
+  // First build up the live clip, then the next cut, then the optional skip.
+  function buffered(v){
+    if(v.error)return true;
+    if(v.readyState<2||!v.buffered.length)return false;
+    const end=v.buffered.end(v.buffered.length-1);
+    return end>=v.duration-.12 || end-v.currentTime>1.8;
+  }
   function preload(){
-    if(!queue.length)return;
+    if(!queue.length||!initialized||view!=='intro'||!visible||document.hidden||$('dialog[open]'))return;
     if(repeating&&part===1&&!repeatCuts.length)repeatCuts=pair(scene);
     const auto=timeline();
     const skip=queue[0].half===1?queue[1]:queue[0];
     stage.prepare(skip.index);
-    // If the previous film still has a layer, fill the spare with the
-    // skip target first. The next half is several seconds away.
-    const todo=auto===skip?[auto,queue[1]]:[skip,auto];
-    const available=videos.filter((v,j)=>j!==slot&&!v.classList.contains('retiring'));
-    // Reserve decoded matches before assigning any unused slot.
-    const needed=todo.slice(0,available.length);
-    for(const cut of needed){
-      const v=available.find(v=>v.getAttribute('src')===cut.src);
-      if(v){
-        load(v,cut.src);
-        available.splice(available.indexOf(v),1);
-      }
-    }
-    for(const cut of needed){
+    const active=videos[slot];
+    if(!buffered(active)&&!(active.duration-active.currentTime<1.6))return;
+    const available=videos.filter(v=>v!==active&&!v.classList.contains('retiring'));
+    const secondary=auto===skip?queue[1]:skip;
+    // Keep an already decoded skip target if the other slot is still fading.
+    for(const cut of [auto,secondary]){
       if(!available.length)break;
-      if(videos.some(v=>v.getAttribute('src')===cut.src&&!v.classList.contains('retiring')))continue;
-      load(available.shift(),cut.src);
+      let v=available.find(v=>v.getAttribute('src')===cut.src);
+      if(!v){
+        v=available.find(v=>v.getAttribute('src')!==secondary.src);
+        if(!v)return;
+        load(v,cut.src);
+      }
+      available.splice(available.indexOf(v),1);
+      if(!buffered(v))break;
     }
   }
   function advance(skip=false,first=false){
@@ -144,7 +166,8 @@ function makeReel(){
       slot=cached>=0?cached:(slot+1)%videos.length;
     }
     const active=videos[slot];
-    load(active,cut.src);
+    if(first&&!introRoute)firstSource=cut.src;
+    else load(active,cut.src);
     const changing=scene!==cut.index;
     if(!first&&visible&&view==='intro'){
       sceneChange.start($('#intro'),{source:old,next:active,soft:!changing,
@@ -163,10 +186,11 @@ function makeReel(){
       if(changing&&!first&&!reduced.matches&&view==='intro')
         $('#now b').animate([{opacity:0,translate:'0 .35em'},{opacity:1,translate:'0 0'}],{duration:210,delay:490,fill:'backwards',easing:'ease-out'});
     }
-    preload();
     sync();
   }
   videos.forEach(v=>{
+    v.addEventListener('canplay',preload);
+    v.addEventListener('progress',preload);
     v.onended=()=>{if(v===videos[slot]&&view==='intro')advance()};
   });
   $('#now').onclick=()=>showFilm(scene);
@@ -180,8 +204,11 @@ function makeReel(){
   const modal=new MutationObserver(sync);
   document.querySelectorAll('dialog').forEach(el=>modal.observe(el,{attributes:true,attributeFilter:['open']}));
   const observer=new IntersectionObserver(([entry])=>{
-    visible=entry.intersectionRatio>=.01;sync();
-  },{threshold:[0,.01]});
+    const next=entry.intersectionRatio>=.48;
+    if(visible===next)return;
+    visible=next;
+    sync();
+  },{threshold:[.48]});
   advance(false,true);
   if(!reduced.matches&&!document.hidden)stage.warm();
   try{localStorage.setItem('wf:first',String(scene))}catch{}
@@ -232,9 +259,11 @@ function makeReel(){
     const fonts=['900 50px unbounded','700 72px oswald','700 22px onest','650 28px note']
       .map(style=>document.fonts.load(style,text));
     const photos=Array.from(document.querySelectorAll('img[src]'));
-    const tape=new Image();
-    tape.src='assets/album/tape.png';
-    photos.push(tape);
+    for(const file of ['tape.png','paper.jpg']){
+      const texture=new Image();
+      texture.src='assets/album/'+file;
+      photos.push(texture);
+    }
     const resources=[stage.ready,...fonts,...photos.map(image=>image.decode())];
     // Count each decode once, with extra weight for the initial video.
     let progress=20;
@@ -265,7 +294,9 @@ function makeReel(){
   queueMicrotask(()=>prepareOpening().catch(()=>{}).then(begin));
   return mode=>{
     if(view===mode&&mode==='intro')return;
-    view=mode;observer.disconnect();visible=true;posterTime=0;
+    view=mode;observer.disconnect();
+    visible=view==='poster'||location.hash!=='#films';
+    posterTime=0;
     stage.invalidate();
     if(view==='poster'){
       stage.prepare((current+1)%films.length);

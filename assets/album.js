@@ -18,7 +18,7 @@ function makeAlbum(){
     ['Минус телефон','Ещё разок!']
   ];
   let selected=-1,visible=false,paused=reduced.matches,timer=0;
-  const photos=[],tabs=[],lights=[];
+  const photos=[],tabs=[],lights=[],turn=[];
   // The particles stay mostly in the margins, away from faces and captions.
   // Use repeatable positions without consuming the intro's shuffle sequence.
   function addAtmosphere(light,i){
@@ -45,7 +45,6 @@ function makeAlbum(){
     glow.preload='none';
     glow.addEventListener('playing',()=>glow.classList.add('ready'),{once:true});
     light.append(glow);
-    addAtmosphere(light,i);
     lightbox.append(light);
     lights.push(glow);
     const group=document.createElement('span');
@@ -82,6 +81,7 @@ function makeAlbum(){
         if(!glow.paused)glow.pause();
         return;
       }
+      if(!glow.nextElementSibling)addAtmosphere(glow.parentElement,i);
       if(!glow.hasAttribute('src'))glow.src='assets/album/'+code(i)+'-glow.mp4';
       if(glow.paused)glow.play().catch(()=>{});
     });
@@ -94,11 +94,11 @@ function makeAlbum(){
     if(previous!==selected){
       const backwards=(previous-selected+films.length)%films.length===1;
       const incoming=photos[selected];
-      for(const group of photos){
-        group.getAnimations({subtree:true}).forEach(a=>a.cancel());
-        group.hidden=group!==incoming;
-      }
-      incoming.hidden=false;
+      // Keep references to this turn only. getAnimations() forces a style
+      // update and used to run once for each album on every selection.
+      for(const animation of turn)animation.cancel();
+      turn.length=0;
+      for(const group of photos)group.hidden=group!==incoming;
       if(previous>=0&&!reduced.matches&&visible&&!$('#home').hidden){
         const old=photos[previous];
         old.hidden=false;
@@ -107,13 +107,17 @@ function makeAlbum(){
         const sign=backwards?-1:1;
         // Keep the new image over an opaque outgoing print. Switch only
         // after it covers the old photo so the dark backdrop never flashes.
-        [...incoming.children].forEach((el,k)=>el.animate([
+        turn.push(...[...incoming.children].map((el,k)=>el.animate([
           {opacity:0,translate:(sign*3)+'% 1.8%',rotate:(sign*1.1)+'deg'},
           {opacity:1,translate:'0 0',rotate:'0deg'}
-        ],{delay:[0,40,80][k],duration:415,easing:'cubic-bezier(.2,.72,.24,1)',fill:'backwards'}));
+        ],{delay:[0,40,80][k],duration:415,easing:'cubic-bezier(.2,.72,.24,1)',fill:'backwards'})));
         const hide=old.animate([{opacity:1},{opacity:1,offset:.49},{opacity:0}],
           {duration:485,easing:'linear',fill:'both'});
-        hide.onfinish=()=>{if(selected!==previous)old.hidden=true};
+        turn.push(hide);
+        hide.onfinish=()=>{
+          if(selected!==previous)old.hidden=true;
+          hide.cancel();
+        };
       }
       root.dataset.film=code(selected);
       lights.forEach((glow,i)=>glow.parentElement.classList.toggle('illuminated',i===selected));
@@ -125,7 +129,7 @@ function makeAlbum(){
       play.title=watchLabel(selected)+' · '+films[selected].duration;
       if(manual)$('#announcer').textContent=nameOf(selected);
     }
-    if(visible)prepare((selected+1)%films.length);
+    if(visible&&!paused)prepare((selected+1)%films.length);
     schedule();
   }
   function watch(){showFilm(selected)}
@@ -176,7 +180,7 @@ function makeAlbum(){
   new MutationObserver(followIntro).observe(intro,{attributes:true,attributeFilter:['data-film']});
   new IntersectionObserver(([entry])=>{
     visible=entry.isIntersecting&&entry.intersectionRatio>=.55;
-    if(visible)prepare((selected+1)%films.length);
+    if(visible&&!paused)prepare((selected+1)%films.length);
     schedule();
   },{threshold:[0,.55]}).observe(root);
   document.addEventListener('virallab-ready',schedule,{once:true});
