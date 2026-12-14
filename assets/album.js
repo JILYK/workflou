@@ -73,7 +73,7 @@ function makeAlbum(){
   }
   function schedule(){
     clearTimeout(timer);
-    const active=visible&&!paused&&!document.hidden&&!$('dialog[open]')&&!$('#home').hidden;
+    const active=visible&&!document.documentElement.classList.contains('starting')&&!paused&&!document.hidden&&!$('dialog[open]')&&!$('#home').hidden;
     root.classList.toggle('running',active);
     // Decode just one tiny silent loop. The still underneath also works
     // with autoplay disabled, reduced motion or a slow first frame.
@@ -156,7 +156,7 @@ function makeAlbum(){
   });
   root.addEventListener('pointercancel',()=>contact=null);
   window.addEventListener('keydown',e=>{
-    if(!visible||$('dialog[open]')||e.defaultPrevented||e.altKey||e.ctrlKey||e.metaKey||e.shiftKey)return;
+    if(!visible||document.documentElement.classList.contains('starting')||$('dialog[open]')||e.defaultPrevented||e.altKey||e.ctrlKey||e.metaKey||e.shiftKey)return;
     if(e.key==='ArrowRight'||e.key==='ArrowLeft'){
       e.preventDefault();select(selected+(e.key==='ArrowRight'?1:-1),true);
     }else if(e.key===' '&&(document.activeElement===document.body||document.activeElement===root)){e.preventDefault();watch()}
@@ -180,6 +180,7 @@ function makeAlbum(){
     if(visible)prepare((selected+1)%films.length);
     schedule();
   },{threshold:[0,.55]}).observe(root);
+  document.addEventListener('workflou-ready',schedule,{once:true});
   document.addEventListener('visibilitychange',()=>{followIntro();schedule()});
   const observeDialogs=new MutationObserver(schedule);
   document.querySelectorAll('dialog').forEach(dialog=>observeDialogs.observe(dialog,{attributes:true,attributeFilter:['open']}));

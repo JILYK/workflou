@@ -7,22 +7,151 @@
   <meta name="description" content="Шесть коротких мультфильмов WorkFlou. Что общего у тёрки со Шреддером, зачем Кэну две шапки и почему мама разбила телефон?">
   <title>WorkFlou · Короткие мультфильмы</title>
   <link rel="icon" href="assets/icon.svg">
-  <link rel="stylesheet" href="assets/fonts.css">
-  <link rel="stylesheet" href="assets/site.css">
-  <link rel="stylesheet" href="assets/home.css">
-  <link rel="stylesheet" href="assets/album.css">
-  <link rel="stylesheet" href="assets/player.css">
+  <!-- The loader has no external dependencies. Body styles follow it so it can
+       paint while the fonts, scene engine and first clip travel over the network. -->
+  <style>
+    #loading{display:none}
+    html.starting{overflow:hidden;background:#101017}
+    .starting #loading{
+      position:fixed;inset:0;z-index:2147483646;display:grid;place-items:center;
+      overflow:hidden;text-align:center;color:#fff9eb;
+      background:radial-gradient(ellipse at 50% 49%,#22202a 0,#14141c 40%,#101017 75%);
+      transition:opacity .28s ease-out;
+    }
+    #loading::before{
+      content:"";position:absolute;inset:0;pointer-events:none;
+      background:radial-gradient(#ffce1324 1px,transparent 1.4px) center / 8px 8px;
+      mask-image:radial-gradient(ellipse 29% 42% at 50% 46%,black,transparent);
+    }
+    #loading .slate{position:relative;margin-top:-3vh}
+    #loading svg{
+      width:clamp(208px,min(56vw,40vh),310px);max-width:90vw;max-height:62vh;
+      height:auto;fill:none;stroke:none;display:block;margin:auto;overflow:visible;
+    }
+    #loading .arm{transform-origin:49px 91px;animation:clap 1.48s infinite}
+    #loading .flash{transform-origin:259px 93px;animation:snap 1.48s infinite}
+    #loading .board{transform-origin:150px 174px;animation:bounce-slate 1.48s infinite}
+    #loading .caption{
+      font:650 clamp(17px,2.4vh,24px)/1.4 onest,Arial,sans-serif;
+      letter-spacing:-.02em;margin-top:clamp(12px,2.65vh,28px);
+    }
+    #loading .dots{position:absolute;color:#ffce13;letter-spacing:.045em}
+    #loading .dots i{display:inline-block;font-style:normal;animation:dot-up 1.05s ease-in-out infinite}
+    #loading .dots i:nth-child(2){animation-delay:.11s}
+    #loading .dots i:nth-child(3){animation-delay:.22s}
+    #loading a{display:inline-block;margin-top:14px;color:#ffce13;font:bold 16px/1.5 Arial,sans-serif;text-decoration:underline}
+    #loading a[hidden]{display:none}
+    #loading.leaving{opacity:0;pointer-events:none}
+    @keyframes clap{
+      0%,64%,100%{transform:rotate(-17deg)}
+      14%{transform:rotate(-21deg);animation-timing-function:cubic-bezier(.58,.04,.86,.54)}
+      27%,35%{transform:rotate(0)}
+    }
+    @keyframes bounce-slate{
+      0%,26%,60%,100%{transform:translateY(0)}
+      30%{transform:translateY(5px)}
+      41%{transform:translateY(-2px)}
+    }
+    @keyframes snap{
+      0%,26%,48%,100%{opacity:0;transform:scale(.62)}
+      28%{opacity:1;transform:scale(.8)}
+      39%{opacity:1;transform:scale(1.13)}
+      47%{opacity:0;transform:scale(1.35)}
+    }
+    @keyframes dot-up{0%,55%,100%{transform:none;opacity:.5}25%{transform:translateY(-.21em);opacity:1}}
+    @media(prefers-reduced-motion:reduce){
+      #loading *{animation:none!important}
+      #loading .arm{transform:rotate(-14deg)}
+      #loading .flash{opacity:0}
+      #loading{transition:none!important}
+    }
+  </style>
   <script defer src="assets/language.js"></script>
   <script defer src="assets/scripts.js"></script>
   <script defer src="assets/stage/rigs.js"></script>
   <script defer src="assets/stage/cable.js"></script>
   <script defer src="assets/scenes.js"></script>
   <script defer src="assets/transitions.js"></script>
-  <script defer src="assets/reel.js"></script>
-  <script defer src="assets/album.js"></script>
+  <script defer src="assets/reel.js?v=2"></script>
+  <script defer src="assets/album.js?v=2"></script>
   <script defer src="assets/site.js"></script>
 </head>
 <body>
+  <div id="loading">
+    <div class="slate">
+      <svg viewBox="0 0 300 225" aria-hidden="true">
+        <g transform="rotate(-5 150 139)">
+          <g class="board">
+            <rect x="41" y="106" width="224" height="114" rx="14" fill="#06060b" opacity=".66"/>
+            <rect x="37" y="96" width="223" height="118" rx="12" fill="#e69b0d"/>
+            <rect x="37" y="96" width="223" height="113" rx="12" fill="#ffce13"/>
+            <path d="M37 94H260V122H37Z" fill="#16151b"/>
+            <path d="M50 97h23l-16 21H37zm43 0h24l-16 21H77zm44 0h24l-16 21h-24zm44 0h24l-16 21h-24zm44 0h24l-16 21h-24z" fill="#fff9eb"/>
+            <g class="arm">
+              <rect x="37" y="66" width="223" height="28" rx="5" fill="#fff9eb"/>
+              <path d="M44 66h24l20 28H64zm44 0h24l20 28h-24zm44 0h24l20 28h-24zm44 0h24l20 28h-24zm44 0h24l16 22v6h-20z" fill="#17161d"/>
+            </g>
+            <path d="M34 88q0-9 10-9h8q6 0 10 7l19 28q4 8-5 8H42q-8 0-8-8z" fill="#292832" stroke="#101017" stroke-width="3"/>
+            <circle cx="49" cy="92" r="5.6" fill="#ffce13"/>
+            <circle cx="49" cy="111" r="3" fill="#fff9eb"/>
+            <circle cx="67" cy="111" r="3" fill="#fff9eb"/>
+            <g class="flash" stroke="#ffce13" stroke-width="5.5" stroke-linecap="round">
+              <path d="M271 81l9-12m-5 25 17-2m-21 14 11 10"/>
+            </g>
+            <g fill="#111017">
+              <text transform="translate(57 169) skewX(-12)" textLength="183" lengthAdjust="spacingAndGlyphs" style="font:900 34px unbounded,Arial,sans-serif;letter-spacing:-.05em">WorkFlou</text>
+              <path d="M55 183h187v3H55zm0 9h43v3H55zm50 0h89v3h-89zm96 0h41v3h-41z"/>
+            </g>
+          </g>
+        </g>
+      </svg>
+      <div class="caption" role="status"><span id="loadText">Загрузка сайта</span><span class="dots" aria-hidden="true"><i>.</i><i>.</i><i>.</i></span></div>
+      <a id="loadRetry" href="" hidden>Обновить страницу</a>
+    </div>
+  </div>
+  <script>
+    // Always let visitors retry if a script or stylesheet never arrives.
+    window.openingScreen=(()=>{
+      const html=document.documentElement,screen=document.getElementById('loading');
+      const retry=document.getElementById('loadRetry'),label=document.getElementById('loadText');
+      let lang=new URLSearchParams(location.search).get('lang');
+      if(!lang)try{lang=localStorage.getItem('wf:lang')}catch{}
+      if(lang==='en'){
+        html.lang='en';
+        label.textContent='Loading site';
+        retry.textContent='Reload page';
+      }
+      html.classList.add('starting');
+      const blockKeys=e=>{
+        if(e.key==='Tab'&&!retry.hidden)return;
+        if(!e.ctrlKey&&!e.metaKey&&!e.altKey&&[' ','Tab','ArrowLeft','ArrowRight'].includes(e.key)){
+          e.stopImmediatePropagation();
+          e.preventDefault();
+        }
+      };
+      window.addEventListener('keydown',blockKeys,true);
+      const started=performance.now();
+      const longWait=setTimeout(()=>{retry.hidden=false},15000);
+      return {
+        started,
+        finish(){
+          clearTimeout(longWait);
+          window.removeEventListener('keydown',blockKeys,true);
+          screen.classList.add('leaving');
+          setTimeout(()=>{
+            html.classList.remove('starting');
+            screen.remove();
+            document.dispatchEvent(new Event('workflou-ready'));
+          },matchMedia('(prefers-reduced-motion:reduce)').matches?0:300);
+        }
+      };
+    })();
+  </script>
+  <link rel="stylesheet" href="assets/fonts.css">
+  <link rel="stylesheet" href="assets/site.css">
+  <link rel="stylesheet" href="assets/home.css">
+  <link rel="stylesheet" href="assets/album.css">
+  <link rel="stylesheet" href="assets/player.css">
   <svg width="0" height="0" class="icons" aria-hidden="true">
     <symbol id="play" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M5 2.8Q5 1.6 6.2 2.3L21 11.2Q22.2 12 21 12.8L6.2 21.7Q5 22.4 5 21.2Z"/></symbol>
     <symbol id="likeGlyph" viewBox="0 0 32 32"><path stroke="none" fill="currentColor" d="M16 28.5C9.9 24.7 2 18.3 2 11.4a7.9 7.9 0 0 1 14-5 7.9 7.9 0 0 1 14 5c0 6.9-7.9 13.3-14 17.1Z"/></symbol>

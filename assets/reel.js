@@ -193,21 +193,69 @@ function makeReel(){
     // Wait for a few regular refreshes before starting the media clock.
     settling=enabled()&&view==='intro';
     sync();
-    if(!settling)return;
+    const reveal=()=>{
+      window.openingScreen?.finish();
+      settling=false;
+      sync();
+    };
+    if(!settling){reveal();return}
     const began=performance.now();
     let previous=began,good=0;
     function ready(now){
       good=now-previous<34&&videos[slot].readyState>=2 ? good+1 : 0;
       previous=now;
-      if(good<4&&now-began<950&&view==='intro'&&!paused){
+      if(good<4&&now-began<220&&view==='intro'&&!paused){
         requestAnimationFrame(ready);return;
       }
-      settling=false;sync();
+      reveal();
     }
     requestAnimationFrame(ready);
   }
-  Promise.all([stage.ready,document.fonts.load('900 57px onest','Шапка')])
-    .catch(()=>{}).then(begin);
+  // Preload the page, not the full-length films. An unplayed video may
+  // never reach canplay on mobile data saver, so keep a still as a fallback.
+  async function prepareOpening(){
+    const splash=window.openingScreen;
+    const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+    const active=videos[slot];
+    const intro=view==='intro'&&!['#films','#studio'].includes(location.hash);
+    const poster='assets/stills/'+code(scene)+'.webp';
+    const waitForVideo=v=>new Promise(resolve=>{
+      if(v.readyState>=3||v.error)return resolve();
+      function done(){
+        v.removeEventListener('canplay',done);
+        v.removeEventListener('error',done);
+        resolve();
+      }
+      v.addEventListener('canplay',done);
+      v.addEventListener('error',done);
+    });
+    if(intro)active.poster=poster;
+    const text=english?'WorkFlou':'WorkFlou Шапка';
+    const fonts=['900 50px unbounded','700 72px oswald','700 22px onest','650 28px note']
+      .map(style=>document.fonts.load(style,text));
+    const photos=Array.from(document.querySelectorAll('img[src]'));
+    const tape=new Image();
+    tape.src='assets/album/sheet.png';
+    photos.push(tape);
+    const resources=[stage.ready,...fonts,...photos.map(image=>image.decode())];
+    if(intro)resources.push(waitForVideo(active));
+    const settled=Promise.allSettled(resources).then(()=>document.fonts.ready);
+    const minimum=splash&&!reduced.matches?Math.max(0,535-(performance.now()-splash.started)):0;
+    let timeout;
+    const limit=new Promise(resolve=>{timeout=setTimeout(resolve,12000)});
+    await Promise.all([Promise.race([settled,limit]),wait(minimum)]);
+    clearTimeout(timeout);
+    if(active.poster){
+      const clearStill=()=>active.removeAttribute('poster');
+      if(active.readyState>=2)clearStill();
+      else active.addEventListener('playing',clearStill,{once:true});
+    }
+    if(!stageComplete)stage.ready.then(()=>{if(initialized)sync()}).catch(()=>{});
+  }
+  let stageComplete=false;
+  stage.ready.then(()=>{stageComplete=true},()=>{});
+  // Let site.js render the requested route before choosing the assets to await.
+  queueMicrotask(()=>prepareOpening().catch(()=>{}).then(begin));
   return mode=>{
     if(view===mode&&mode==='intro')return;
     view=mode;observer.disconnect();visible=true;posterTime=0;
