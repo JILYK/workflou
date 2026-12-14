@@ -17,7 +17,7 @@ function makeAlbum(){
     ['Улика № 1','Чайная пауза'],
     ['Минус телефон','Ещё разок!']
   ];
-  let selected=-1,visible=false,paused=reduced.matches,timer=0;
+  let selected=-1,visible=false,paused=reduced.matches,timer=0,loaded=false;
   const photos=[],tabs=[],lights=[],turn=[];
   // The particles stay mostly in the margins, away from faces and captions.
   // Use repeatable positions without consuming the intro's shuffle sequence.
@@ -37,7 +37,6 @@ function makeAlbum(){
   for(let i=0;i<films.length;i++){
     const light=document.createElement('div');
     light.className='light';
-    light.style.backgroundImage='url("assets/album/'+code(i)+'-light.webp")';
     const glow=document.createElement('video');
     glow.muted=true;
     glow.playsInline=true;
@@ -58,13 +57,22 @@ function makeAlbum(){
     deck.append(group);
     photos.push(group);
     const tab=makeButton('#shelf','cover',watchLabel(i,false),
-      '<span><img alt="" src="'+file(i,1)+'"><time>'+films[i].duration+'</time></span><b>'+nameOf(i)+'</b>',()=>i===selected?watch():select(i,true));
+      '<span><img alt="" decoding="async" fetchpriority="low" data-thumb="'+file(i,1)+'"><time>'+films[i].duration+'</time></span><b>'+nameOf(i)+'</b>',()=>i===selected?watch():select(i,true));
     tabs.push(tab);
   }
+  function hydrate(){
+    if(loaded||selected<0)return;
+    loaded=true;
+    prepare(selected);
+    for(const img of root.querySelectorAll('[data-thumb]'))img.src=img.dataset.thumb;
+    deck.hidden=false;
+  }
   function prepare(i){
+    if(!loaded)return;
     const group=photos[i];
     if(group.dataset.ready)return;
     group.dataset.ready='true';
+    lights[i].parentElement.style.backgroundImage='url("assets/album/'+code(i)+'-light.webp")';
     group.querySelectorAll('img').forEach((img,j)=>{
       img.src=file(i,j);
       img.decode().catch(()=>{});
@@ -180,15 +188,22 @@ function makeAlbum(){
   new MutationObserver(followIntro).observe(intro,{attributes:true,attributeFilter:['data-film']});
   new IntersectionObserver(([entry])=>{
     visible=entry.isIntersecting&&entry.intersectionRatio>=.55;
+    if(visible)hydrate();
     if(visible&&!paused)prepare((selected+1)%films.length);
     schedule();
   },{threshold:[0,.55]}).observe(root);
-  document.addEventListener('virallab-ready',schedule,{once:true});
+  document.addEventListener('virallab-ready',()=>{
+    if(!$('#home').hidden)hydrate();
+    schedule();
+  },{once:true});
+  window.addEventListener('hashchange',()=>{if(!$('#home').hidden)hydrate()});
   document.addEventListener('visibilitychange',()=>{followIntro();schedule()});
   const observeDialogs=new MutationObserver(schedule);
   document.querySelectorAll('dialog').forEach(dialog=>observeDialogs.observe(dialog,{attributes:true,attributeFilter:['open']}));
   const start=Number(new URLSearchParams(location.search).get('film'))-1;
   select(Number.isInteger(start)&&start>=0&&start<films.length?start:0);
+  deck.hidden=true;
+  if(location.hash==='#films')hydrate();
   setPaused(paused);
   return {select,get index(){return selected}};
 }

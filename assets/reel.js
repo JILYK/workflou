@@ -2,6 +2,12 @@
 // both the props and the talking faces exactly where playback stopped.
 function makeReel(){
   const videos=[...document.querySelectorAll('.footage video')];
+  const opening=window.firstReel;
+  if(opening){
+    videos[0].replaceWith(opening.clip);
+    videos[0]=opening.clip;
+    delete window.firstReel;
+  }
   const labels=english?englishLabels:[
     'Сатоси и рыцарь пробуют передать шапку по кабелю между двумя Game Boy. Шапка возвращается.',
     'Витя пробует фарш, пока повар проверяет, хватает ли соли.',
@@ -46,13 +52,19 @@ function makeReel(){
   function generate(){
     if(!order.length){
       order=shuffle(films.map((_,i)=>i));
-      if(order[0]===(queue.at(-1)?.index??scene??previousFirst))order.push(order.shift());
+      if(opening&&scene==null&&!queue.length){
+        order.splice(order.indexOf(opening.film),1);
+        order.unshift(opening.film);
+      }else if(order[0]===(queue.at(-1)?.index??scene??previousFirst))order.push(order.shift());
     }
     queue.push(...pair(order.shift()));
   }
   function pair(index){
     const shots=shuffle([0,1,2]);
-    if(shots[0]===lastCuts[index])shots.push(shots.shift());
+    if(opening&&scene==null&&!queue.length){
+      shots.splice(shots.indexOf(opening.shot),1);
+      shots.unshift(opening.shot);
+    }else if(shots[0]===lastCuts[index])shots.push(shots.shift());
     lastCuts[index]=shots[1];
     return shots.slice(0,2).map((shot,half)=>({index,half,src:'assets/reel/'+code(index)+'-'+shot+'.mp4'}));
   }
@@ -107,7 +119,7 @@ function makeReel(){
     $('#freeze').setAttribute('aria-label',tr(posterPaused?'Оживить афишу':'Приостановить афишу'));
     $('#freeze use').setAttribute('href',posterPaused?'#play':'#pause');
     last=-1;
-    if(initialized&&view!=='off'&&visible)paint(performance.now());
+    if(initialized&&view!=='off'&&visible&&!document.hidden&&!$('dialog[open]'))paint(performance.now());
     if(on){
       preload();
       nextPaint=performance.now()+interval;
@@ -130,7 +142,7 @@ function makeReel(){
     return end>=v.duration-.12 || end-v.currentTime>1.8;
   }
   function preload(){
-    if(!queue.length||!initialized||view!=='intro'||!visible||document.hidden||$('dialog[open]'))return;
+    if(!queue.length||!initialized||paused||view!=='intro'||!visible||document.hidden||$('dialog[open]'))return;
     if(repeating&&part===1&&!repeatCuts.length)repeatCuts=pair(scene);
     const auto=timeline();
     const skip=queue[0].half===1?queue[1]:queue[0];
@@ -210,7 +222,7 @@ function makeReel(){
     sync();
   },{threshold:[.48]});
   advance(false,true);
-  if(!reduced.matches&&!document.hidden)stage.warm();
+  if(introRoute&&!reduced.matches&&!document.hidden)stage.warm();
   try{localStorage.setItem('wf:first',String(scene))}catch{}
   function begin(){
     initialized=true;
@@ -254,12 +266,16 @@ function makeReel(){
       v.addEventListener('canplay',done);
       v.addEventListener('error',done);
     });
-    if(intro)active.poster=poster;
+    const showStill=()=>{
+      if(active.readyState<2&&active===videos[slot])active.poster=poster;
+    };
+    const stillTimer=intro?setTimeout(showStill,2200):0;
     const text=english?'ViralLab':'ViralLab Шапка';
-    const fonts=['900 50px unbounded','700 72px oswald','700 22px onest','650 28px note']
-      .map(style=>document.fonts.load(style,text));
+    const styles=['900 50px unbounded','700 72px oswald','700 22px onest'];
+    if(location.hash==='#films')styles.push('650 28px note');
+    const fonts=styles.map(style=>document.fonts.load(style,text));
     const photos=Array.from(document.querySelectorAll('img[src]'));
-    for(const file of ['tape.png','paper.jpg']){
+    if(location.hash==='#films')for(const file of ['tape.png','paper.jpg']){
       const texture=new Image();
       texture.src='assets/album/'+file;
       photos.push(texture);
@@ -280,6 +296,8 @@ function makeReel(){
     const limit=new Promise(resolve=>{timeout=setTimeout(resolve,12000)});
     await Promise.all([Promise.race([settled,limit]),wait(minimum)]);
     clearTimeout(timeout);
+    clearTimeout(stillTimer);
+    if(intro)showStill();
     splash?.advance(96);
     if(active.poster){
       const clearStill=()=>active.removeAttribute('poster');

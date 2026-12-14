@@ -69,13 +69,15 @@ const sceneChange=(()=>{
       performing=true;
       perform=stage.handoff(canvas,old,front,direction);
       perform(0);
-      canvas.style.opacity=0;
+      if(!perform.remote)canvas.style.opacity=0;
     }
     const end=()=>{
       cancelAnimationFrame(raf);
       clock?.cancel();
       fade?.cancel();
       if(!soft){
+        stage.flush?.();
+        old.style.visibility=front.style.visibility='';
         outgoing.remove();
         front.remove();
       }
@@ -116,7 +118,7 @@ const sceneChange=(()=>{
         const previousTitle=outgoing.querySelector('.feature');
         const newTitle=root.querySelector(':scope > .feature');
         const previousCast=outgoing.querySelector('.old-cast');
-        let seen=-1;
+        let seen=perform.remote?0:-1;
         const update=()=>{
           if(cancel!==end)return;
           const elapsed=clock.currentTime||0;
@@ -124,20 +126,19 @@ const sceneChange=(()=>{
           if(stamp===seen){raf=requestAnimationFrame(update);return}
           seen=stamp;
           const p=Math.min(1,elapsed/duration);
-          perform(p);
           // Let one title finish before the next becomes readable, including
           // when the moving character only covers one side of a wide display.
           const ramp=(a,b)=>Math.max(0,Math.min(1,(p-a)/(b-a)));
           if(previousTitle)previousTitle.style.opacity=1-ramp(.385,.53);
           if(newTitle)newTitle.style.opacity=ramp(.57,.775);
           previousCast.style.opacity=1-ramp(.462,.558);
-          canvas.style.opacity=ramp(.558,.683);
+          if(!perform.remote||p>=.55)canvas.style.opacity=ramp(.558,.683);
           const u=Math.min(1,Math.max(0,(p-.67)/.33));
           const arrival={weight:1-u*u*(3-2*u),direction};
-          if(p>.55&&p<1){
-            const index=Number(root.dataset.film)-1;
-            if(index>=0)stage.draw(canvas,index,Number(canvas.dataset.beat)||0,arrival);
-          }
+          const index=Number(root.dataset.film)-1;
+          const enter=p>.55&&p<1&&index>=0?{index,time:Number(canvas.dataset.beat)||0,arrival}:null;
+          perform(p,enter);
+          if(enter&&!perform.remote)stage.draw(canvas,index,enter.time,arrival);
           raf=requestAnimationFrame(update);
         };
         raf=requestAnimationFrame(update);

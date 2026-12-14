@@ -151,7 +151,9 @@ function showFilm(n) {
   const title=nameOf(playing);
   $('#nowPlaying').textContent=file+'   /   '+title;
   video.setAttribute('aria-label',title);
-  video.poster='assets/stills/'+file+'.webp';
+  const still=$('#strip .tile:nth-child('+(playing+1)+') img');
+  if(still?.naturalWidth)video.poster=still.currentSrc||still.src;
+  else video.removeAttribute('poster');
   video.preload='auto';
   $('#direct').href='assets/films/'+file+'.mp4';
   video.src=useStreamCopy()?'assets/stream/'+file+'.mp4':$('#direct').href;
@@ -256,6 +258,13 @@ function syncPosition(){
   timeline.value=seconds;
   progress(seconds,video.duration);
 }
+const frameClock=typeof video.requestVideoFrameCallback==='function'&&typeof video.cancelVideoFrameCallback==='function';
+function stopClock(){
+  if(!clockFrame)return;
+  if(frameClock)video.cancelVideoFrameCallback(clockFrame);
+  else cancelAnimationFrame(clockFrame);
+  clockFrame=0;
+}
 let lastProgress=0;
 function tickPlayer(now=performance.now()){
   clockFrame=0;
@@ -264,7 +273,7 @@ function tickPlayer(now=performance.now()){
     syncPosition();
     lastProgress=now;
   }
-  clockFrame=requestAnimationFrame(tickPlayer);
+  clockFrame=frameClock?video.requestVideoFrameCallback(tickPlayer):requestAnimationFrame(tickPlayer);
 }
 let pendingSeek=0;
 function resetPlayer(){
@@ -272,8 +281,7 @@ function resetPlayer(){
   clearTimeout(pendingSeek);
   pendingSeek=0;
   cinema.classList.remove('buffering');
-  cancelAnimationFrame(clockFrame);
-  clockFrame=0;
+  stopClock();
   dragging=resumeAfterSeek=false;
   cinema.classList.remove('seeking','paused','idle','revealing');
   timeline.disabled=true;
@@ -324,7 +332,8 @@ timeline.addEventListener('input',()=>{
 for(const event of ['pointerup','pointercancel','lostpointercapture','blur'])timeline.addEventListener(event,finishSeek);
 for(const event of ['loadedmetadata','durationchange','seeked','timeupdate','ended','pause'])video.addEventListener(event,syncPosition);
 document.addEventListener('visibilitychange',()=>{
-  if(!clockFrame)tickPlayer();
+  if(document.hidden)stopClock();
+  else if(!clockFrame)tickPlayer();
 });
 reduced.addEventListener('change',()=>{if(pendingPlayback)beginMovie()});
 function wakeControls(){
@@ -343,7 +352,8 @@ function updateMovieControls(){
   if(!cinema.open)return;
   const stopped=video.paused&&!pendingPlayback;
   cinema.classList.toggle('paused',stopped);
-  if(!clockFrame&&!video.paused)tickPlayer();
+  if(video.paused)stopClock();
+  else if(!clockFrame)tickPlayer();
   if(video.ended)syncPosition();
   movieButton('#playFilm',video.ended?'С начала':stopped?'Продолжить':'Пауза',stopped?'play':'pause');
   movieButton('#sound',video.muted?'Включить звук':'Выключить звук',video.muted?'muted':'speaker');

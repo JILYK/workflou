@@ -84,13 +84,14 @@
   </style>
   <script defer src="assets/language.js?v=4"></script>
   <script defer src="assets/scripts.js"></script>
-  <script defer src="assets/stage/rigs.js?v=4"></script>
+  <script defer src="assets/stage/rigs.js?v=5"></script>
   <script defer src="assets/stage/cable.js"></script>
-  <script defer src="assets/scenes.js?v=4"></script>
-  <script defer src="assets/transitions.js?v=4"></script>
-  <script defer src="assets/reel.js?v=4"></script>
-  <script defer src="assets/album.js?v=4"></script>
-  <script defer src="assets/site.js?v=4"></script>
+  <script defer src="assets/scenes.js?v=5"></script>
+  <script defer src="assets/painter.js?v=5"></script>
+  <script defer src="assets/transitions.js?v=5"></script>
+  <script defer src="assets/reel.js?v=5"></script>
+  <script defer src="assets/album.js?v=5"></script>
+  <script defer src="assets/site.js?v=5"></script>
 </head>
 <body>
   <div id="loading">
@@ -210,6 +211,22 @@
         }
       };
     })();
+  </script>
+  <script>
+    // Start the first clip before the gallery, rig bundle and fonts can
+    // fill the browser's connection pool. Hand off this exact media element.
+    if(location.hash!=='#films'&&!/^#0[1-6]$/.test(location.hash)){
+      let last=-1;
+      try{last=Number(localStorage.getItem('wf:first')??-1)}catch{}
+      const choices=[0,1,2,3,4,5].filter(n=>n!==last);
+      const film=choices[Math.floor(Math.random()*choices.length)];
+      const shot=Math.floor(Math.random()*3);
+      const clip=document.createElement('video');
+      clip.playsInline=clip.muted=clip.disablePictureInPicture=true;
+      clip.preload='auto';
+      clip.src='assets/reel/0'+(film+1)+'-'+shot+'.mp4';
+      window.firstReel={film,shot,clip};
+    }
   </script>
   <link rel="stylesheet" href="assets/fonts.css">
   <link rel="stylesheet" href="assets/site.css?v=4">

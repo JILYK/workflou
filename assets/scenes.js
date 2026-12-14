@@ -1,7 +1,6 @@
 // Timeline is in eight story beats. The two cuts of a film each take four beats.
-const stage = (() => {
-  const prop={};
-  const ready=Promise.all(['link','broken','red','shaker','bowl','switch'].map(name=>{
+function createStage({prop={},compact,translate,remote=false}){
+  const ready=remote?Promise.resolve():Promise.all(['link','broken','red','shaker','bowl','switch'].map(name=>{
     const a=prop[name]=new Image();
     a.src='assets/stage/'+name+'.webp';
     return a.decode();
@@ -10,13 +9,16 @@ const stage = (() => {
   const ease=(x,a,b)=>{const u=clamp((x-a)/(b-a));return u*u*(3-2*u)};
   const beat=(x,a,b,r=.25)=>ease(x,a,a+r)-ease(x,b,b+r);
   const {sin,cos,PI}=Math;
-  const layer=(w,h)=>{const el=document.createElement('canvas');el.width=w;el.height=h;return el.getContext('2d')};
+  const layer=(w,h)=>{
+    const el=remote?new OffscreenCanvas(w,h):document.createElement('canvas');
+    if(!remote){el.width=w;el.height=h}
+    return el.getContext('2d');
+  };
   let c,t,film,players=[],comic,bounds,leaving,entry;
   // Reuse the rigs across loops. Prepare the next cast one actor at a time
   // outside animation callbacks. The close-up on Sasha needs extra resolution.
   // Match internal rig textures to their on-screen size. Keep extra detail
   // for the close-up during the running handoff.
-  const compact=Math.min(innerWidth,innerHeight)*(devicePixelRatio||1)<960;
   const rigSize=compact?544:736;
   const ensembles=Array.from({length:6},()=>[]);
   const roles=[['player','hero'],['man','wife'],['player','artist'],['artist','wife'],[],['boyR','wife']];
@@ -30,14 +32,14 @@ const stage = (() => {
     idle=true;
     const run=()=>{
       idle=false;
-      if(document.hidden)return;
-      if(!leaving&&!sceneChange.performing){
+      if(!remote&&document.hidden)return;
+      if(!leaving&&(remote||!sceneChange.performing)){
         const [key,job]=pending.entries().next().value;
         pending.delete(key);job();
       }
       if(pending.size)setTimeout(schedule,66);
     };
-    if(window.requestIdleCallback)requestIdleCallback(run,{timeout:600});
+    if(globalThis.requestIdleCallback)requestIdleCallback(run,{timeout:600});
     else setTimeout(run,60);
   }
   function prepare(index){
@@ -52,7 +54,7 @@ const stage = (() => {
     }
     schedule();
   }
-  document.addEventListener('visibilitychange',()=>{if(!document.hidden)schedule()});
+  if(!remote)document.addEventListener('visibilitychange',()=>{if(!document.hidden)schedule()});
   let sharedStudio,masterLayer;
   const scaled=(w,h)=>{
     const pixelScale=compact?.38:.5;
@@ -116,7 +118,7 @@ const stage = (() => {
     }
     c.save();c.translate(x,y);c.rotate(a);
     const img=prop[key],h=w*img.height/img.width;
-    if(img.naturalWidth)c.drawImage(img,-w/2,-h/2,w,h);
+    if(img.width)c.drawImage(img,-w/2,-h/2,w,h);
     c.restore();
   }
   function burst(x,y,angle,n=3,r=115){
@@ -127,7 +129,7 @@ const stage = (() => {
     } c.restore();
   }
   function speak(side,words,start,x=side?819:371,tail=side?897:303){
-    if(typeof tr==='function')words=tr(words);
+    words=translate(words);
     c.save();
     const growth=clamp((t-start)/.26);
     c.globalAlpha=(1-ease(t,7.77,7.996))*(leaving?1-ease(leaving.p,0,.19):entry?1-entry.weight:1);
@@ -407,13 +409,24 @@ const stage = (() => {
   // Geometry changes on resize, font load and view changes, not on every pose.
   let geometry=new WeakMap();
   function invalidate(){geometry=new WeakMap()}
-  window.addEventListener('resize',invalidate);
-  document.fonts.addEventListener('loadingdone',invalidate);
+  if(!remote){
+    window.addEventListener('resize',invalidate);
+    document.fonts.addEventListener('loadingdone',invalidate);
+  }
+  function metrics(canvas){
+    layout(canvas);
+    return geometry.get(canvas);
+  }
+  function place(canvas,frame){
+    if(canvas.width!==frame.w)canvas.width=frame.w;
+    if(canvas.height!==frame.h)canvas.height=frame.h;
+    geometry.set(canvas,frame);
+  }
   function layout(canvas){
     const cached=geometry.get(canvas);
     if(cached){bounds=cached.bounds;return cached.transform}
-    const board=canvas.id==='posterStage'||canvas.dataset.stage==='posterStage';
-    const home=canvas.id==='action'||canvas.dataset.stage==='action';
+    const board=canvas.id==='posterStage'||canvas.dataset?.stage==='posterStage';
+    const home=canvas.id==='action'||canvas.dataset?.stage==='action';
     if(!board&&!home){
       bounds={left:0,right:1200,limit:-360,bottom:1100,floor:1100,extra:0};
       return [canvas.width/1200,0,0,canvas.height/1100,0,0];
@@ -434,14 +447,13 @@ const stage = (() => {
     const limit=portrait?-left/scale-190:((home?.449:.409)*width-left)/scale;
     bounds={left:-left/scale,limit,floor:(floor-top)/scale,right:(width-left)/scale,bottom:(height-top)/scale,extra:Math.min(269,Math.max(0,aw/scale-1200))};
     const transform=[scale*density,0,0,scale*density,left*density,top*density];
-    if(scale>0)geometry.set(canvas,{bounds,transform});
+    if(scale>0)geometry.set(canvas,{bounds,transform,w,h});
     return transform;
   }
   // Keep the outgoing cast alive for one final action. Each stage has its own
   // rig state while the new actors arrive behind the object passing the lens.
-  function handoff(stageCanvas,oldCanvas,front,direction){
-    const from={film,players,comic};
-    const start=Number(stageCanvas.dataset.beat)||0;
+  function handoff(stageCanvas,oldCanvas,front,direction,start=Number(stageCanvas.dataset.beat)||0,index=film){
+    const from={film:index,players:ensembles[index],comic:index===4?sharedStudio:null};
     const base=layout(stageCanvas);
     const box=bounds;
     for(const canvas of [oldCanvas,front]){
@@ -552,5 +564,5 @@ const stage = (() => {
     [hat,diner,lab,chase,studio,family][index]();
     c.restore();entry=null;
   }
-  return {draw,ready,handoff,prepare,invalidate,warm};
-})();
+  return {draw,ready,handoff,prepare,invalidate,warm,prop,metrics,place};
+}
